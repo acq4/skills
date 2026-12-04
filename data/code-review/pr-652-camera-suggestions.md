@@ -181,9 +181,9 @@ Leave both blank for a human to annotate. Possible action categories are:
    </details>
 
 5. **Move the camera's partial/final logic into a small owner next to `ResultAccumulator`, or into a shared base.** ([Camera.py:764](https://github.com/acq4/acq4/pull/652/files#diff-ac3187e06b685bd2050fa39c69bb6cfffb6f236eb6879495e9573caa17fb8424R764))
-   - Recommended action:
+   - Recommended action: immediate agent correction (though hopefully this would be discarded in favor of a better design, such as item 3)
    - Sources: CH1, CH2
-   - Verdict:
+   - Verdict: meh. this notices the right friction, but the suggested change is short-sighted.
 
    <details><summary>Reviewer text</summary>
 
@@ -204,9 +204,9 @@ Leave both blank for a human to annotate. Possible action categories are:
    </details>
 
 6. **Merge `_updatePartial`, `_finish` and the `complete=` constructor path into one `_update(frames, daq, complete)`.** ([Camera.py:933](https://github.com/acq4/acq4/pull/652/files#diff-ac3187e06b685bd2050fa39c69bb6cfffb6f236eb6879495e9573caa17fb8424R933))
-   - Recommended action:
+   - Recommended action: immediate agent correction
    - Sources: CH1 (partly), B1, B2, B4, B5, B6
-   - Verdict:
+   - Verdict: good. this stands on its own as a simplification, even if the other suggestions are not adopted.
 
    <details><summary>Reviewer text</summary>
 
@@ -225,9 +225,9 @@ Leave both blank for a human to annotate. Possible action categories are:
    </details>
 
 7. **`_resultComplete` duplicates `resultObj.isComplete()`; remove it.** ([Camera.py:630](https://github.com/acq4/acq4/pull/652/files#diff-ac3187e06b685bd2050fa39c69bb6cfffb6f236eb6879495e9573caa17fb8424R630))
-   - Recommended action:
+   - Recommended action: immediate agent correction, unless a better design is recommended, such as item 3.
    - Sources: CH2, B1–B6
-   - Verdict:
+   - Verdict: meh. this is reasonable to notice, but misses the bigger picture.
 
    <details><summary>Reviewer text</summary>
 
@@ -251,9 +251,9 @@ Leave both blank for a human to annotate. Possible action categories are:
    </details>
 
 8. **Create the result object up front in `configure()`.** That removes `complete=` and the `None` branches, and fixes the re-run gap. ([Camera.py:646](https://github.com/acq4/acq4/blob/8fe76c61063b6a874f7cd31ecf585bdf91723002/acq4/devices/Camera/Camera.py#L646))
-   - Recommended action:
+   - Recommended action: immediate agent correction
    - Sources: B4
-   - Verdict:
+   - Verdict: good. this is a simple improvement that stands on its own.
 
    <details><summary>Reviewer text</summary>
 
@@ -263,10 +263,10 @@ Leave both blank for a human to annotate. Possible action categories are:
    </details>
 
 9. **Reset `resultObj`, `_resultComplete` and `_exposureEdges` in `configure()`.** The DAQ side calls `_resultAcc.reset()` there. ([Camera.py:630](https://github.com/acq4/acq4/pull/652/files#diff-ac3187e06b685bd2050fa39c69bb6cfffb6f236eb6879495e9573caa17fb8424R630))
-   - Recommended action:
+   - Recommended action: ignore
    - Sources: CC2, B1, B2, B4
    - Check: confirmed. This is partly pre-existing, and latent: callers create a fresh Task each run.
-   - Verdict:
+   - Verdict: meh. tasks aren't reused in a way that would trigger this, but this is ugly design that could be improved.
 
    <details><summary>Reviewer text</summary>
 
@@ -289,9 +289,9 @@ Leave both blank for a human to annotate. Possible action categories are:
    </details>
 
 10. **Have `__init__` call `_clearCaches()` instead of repeating the four assignments.** ([Camera.py:927](https://github.com/acq4/acq4/pull/652/files#diff-ac3187e06b685bd2050fa39c69bb6cfffb6f236eb6879495e9573caa17fb8424R927))
-    - Recommended action:
+    - Recommended action: n/a
     - Sources: CH1, B4
-    - Verdict:
+    - Verdict: bad. explicit declaration of all attrs in `__init__` is preferred. design outweighs the small duplication.
 
     <details><summary>Reviewer text</summary>
 
@@ -305,9 +305,9 @@ Leave both blank for a human to annotate. Possible action categories are:
     </details>
 
 11. **The `len(frames) > len(self._frames)` guard is defensive; drop it.** ([Camera.py:940](https://github.com/acq4/acq4/pull/652/files#diff-ac3187e06b685bd2050fa39c69bb6cfffb6f236eb6879495e9573caa17fb8424R940))
-    - Recommended action:
+    - Recommended action: immediate agent correction
     - Sources: B4
-    - Verdict:
+    - Verdict: good
 
     <details><summary>Reviewer text</summary>
 
@@ -317,9 +317,9 @@ Leave both blank for a human to annotate. Possible action categories are:
     </details>
 
 12. **`changed = daqResult is not self._daqResult` is effectively dead.** The DAQ result is the same object after the first partial. ([Camera.py:938](https://github.com/acq4/acq4/pull/652/files#diff-ac3187e06b685bd2050fa39c69bb6cfffb6f236eb6879495e9573caa17fb8424R938))
-    - Recommended action:
+    - Recommended action: ignore
     - Sources: CH2, B3, B4, B5
-    - Verdict:
+    - Verdict: meh. this is reasonable to notice, but misses the bigger picture.
 
     <details><summary>Reviewer text</summary>
 
@@ -338,9 +338,9 @@ Leave both blank for a human to annotate. Possible action categories are:
     </details>
 
 13. **Question whether `CameraTaskResult` needs `SettlementMixin` at all.** `settlement()['frames']` always equals `len(frames)`, and nothing outside the tests calls `isComplete()`. ([Camera.py:906](https://github.com/acq4/acq4/pull/652/files#diff-ac3187e06b685bd2050fa39c69bb6cfffb6f236eb6879495e9573caa17fb8424R906))
-    - Recommended action:
+    - Recommended action: immediate agent correction
     - Sources: B2
-    - Verdict:
+    - Verdict: good
 
     <details><summary>Reviewer text</summary>
 
@@ -353,9 +353,9 @@ Leave both blank for a human to annotate. Possible action categories are:
     </details>
 
 14. **Drop `validFrames` from `info()`.** It always equals `len(frames)`, and it sits in a dict documented as the first frame's info. ([Camera.py:976](https://github.com/acq4/acq4/pull/652/files#diff-ac3187e06b685bd2050fa39c69bb6cfffb6f236eb6879495e9573caa17fb8424R976))
-    - Recommended action:
+    - Recommended action: immediate agent correction
     - Sources: B1–B4
-    - Verdict:
+    - Verdict: good. moreover, this feature was only added to expose something to be tested, not surface a behavior that is actually useful.
 
     <details><summary>Reviewer text</summary>
 
@@ -371,9 +371,9 @@ Leave both blank for a human to annotate. Possible action categories are:
     </details>
 
 15. **A zero-frame result should return `{"validFrames": 0, ...}` instead of `{}`.** This conflicts with item 14. ([Camera.py:976](https://github.com/acq4/acq4/pull/652/files#diff-ac3187e06b685bd2050fa39c69bb6cfffb6f236eb6879495e9573caa17fb8424R976))
-    - Recommended action:
+    - Recommended action: ignore
     - Sources: XC3
-    - Verdict:
+    - Verdict: meh. this is reasonable to notice, but misses the bigger picture.
 
     <details><summary>Reviewer text</summary>
 
@@ -384,9 +384,9 @@ Leave both blank for a human to annotate. Possible action categories are:
     </details>
 
 16. **Build the caches only once the result is complete.** That removes the need for `tryLock`. ([Camera.py:927](https://github.com/acq4/acq4/pull/652/files#diff-ac3187e06b685bd2050fa39c69bb6cfffb6f236eb6879495e9573caa17fb8424R927))
-    - Recommended action:
+    - Recommended action: immediate agent correction
     - Sources: B1
-    - Verdict:
+    - Verdict: meh. this is reasonable to notice, but misses the bigger picture.
 
 
     <details><summary>Reviewer text</summary>
