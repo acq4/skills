@@ -159,7 +159,7 @@ Leave both blank for a human to annotate. Possible action categories are:
    </details>
 
 4. **Keep identity, but publish by swapping a reference instead of mutating under a lock.** Caches are keyed by frame count, and consumers work on a local snapshot. ([Camera.py:933](https://github.com/acq4/acq4/pull/652/files#diff-ac3187e06b685bd2050fa39c69bb6cfffb6f236eb6879495e9573caa17fb8424R933))
-   - Recommended action: immediate agent correction (though hopefully this would be discarded in favor of a better design, such as item 3)
+   - Recommended action: log friction
    - Sources: CH2
    - Check: relies on CPython's GIL making a single reference assignment atomic.
    - Verdict: meh. this notices the right friction, but the suggested change is short-sighted.
@@ -181,7 +181,7 @@ Leave both blank for a human to annotate. Possible action categories are:
    </details>
 
 5. **Move the camera's partial/final logic into a small owner next to `ResultAccumulator`, or into a shared base.** ([Camera.py:764](https://github.com/acq4/acq4/pull/652/files#diff-ac3187e06b685bd2050fa39c69bb6cfffb6f236eb6879495e9573caa17fb8424R764))
-   - Recommended action: immediate agent correction (though hopefully this would be discarded in favor of a better design, such as item 3)
+   - Recommended action: log friction
    - Sources: CH1, CH2
    - Verdict: meh. this notices the right friction, but the suggested change is short-sighted.
 
@@ -291,7 +291,7 @@ Leave both blank for a human to annotate. Possible action categories are:
 10. **Have `__init__` call `_clearCaches()` instead of repeating the four assignments.** ([Camera.py:927](https://github.com/acq4/acq4/pull/652/files#diff-ac3187e06b685bd2050fa39c69bb6cfffb6f236eb6879495e9573caa17fb8424R927))
     - Recommended action: n/a
     - Sources: CH1, B4
-    - Verdict: bad. explicit declaration of all attrs in `__init__` is preferred. design outweighs the small duplication.
+    - Verdict: bad. explicit declaration of all attrs in `__init__` is preferred. this outweighs the small duplication.
 
     <details><summary>Reviewer text</summary>
 
@@ -399,9 +399,9 @@ Leave both blank for a human to annotate. Possible action categories are:
 ## B. Locking and concurrency
 
 17. **The two nested try-and-skip locks: consolidate them, or document their order in one place.** ([Camera.py:801](https://github.com/acq4/acq4/pull/652/files#diff-ac3187e06b685bd2050fa39c69bb6cfffb6f236eb6879495e9573caa17fb8424R801))
-    - Recommended action:
+    - Recommended action: immediate agent correction
     - Sources: CH1
-    - Verdict:
+    - Verdict: meh. a reasonable improvement, but the suggested change is short-sighted.
 
     <details><summary>Reviewer text</summary>
 
@@ -415,10 +415,10 @@ Leave both blank for a human to annotate. Possible action categories are:
     </details>
 
 18. **Drop `_partialLock`, because Manager already serializes `partialResult()` and `stop()` joins the reader. Keep the result's `tryLock` so the reader never waits on the GUI.** ([Camera.py:801](https://github.com/acq4/acq4/pull/652/files#diff-ac3187e06b685bd2050fa39c69bb6cfffb6f236eb6879495e9573caa17fb8424R801))
-    - Recommended action:
+    - Recommended action: immediate agent correction
     - Sources: B2, B4, CH2 (noted the redundancy)
     - Check: confirmed that `Manager._partialEmitLock` serializes the calls.
-    - Verdict:
+    - Verdict: good
 
     <details><summary>Reviewer text</summary>
 
@@ -436,9 +436,9 @@ Leave both blank for a human to annotate. Possible action categories are:
     </details>
 
 19. **Keep only the result's lock.** ([Camera.py:933](https://github.com/acq4/acq4/pull/652/files#diff-ac3187e06b685bd2050fa39c69bb6cfffb6f236eb6879495e9573caa17fb8424R933))
-    - Recommended action:
+    - Recommended action: immediate agent correction
     - Sources: B5, B6
-    - Verdict:
+    - Verdict: good. it's the correct friction to notice, but the suggested change is short-sighted
 
     <details><summary>Reviewer text</summary>
 
@@ -448,9 +448,9 @@ Leave both blank for a human to annotate. Possible action categories are:
     </details>
 
 20. **Remove both locks, through snapshots (item 3) or through upstream fixes.** ([Camera.py:801](https://github.com/acq4/acq4/pull/652/files#diff-ac3187e06b685bd2050fa39c69bb6cfffb6f236eb6879495e9573caa17fb8424R801))
-    - Recommended action:
+    - Recommended action: human intervention would be warranted unless we're considering the PR as a whole, in which case immediate agent correction is fine
     - Sources: B3 (snapshots), B1 (upstream)
-    - Verdict:
+    - Verdict: good
 
     <details><summary>Reviewer text</summary>
 
@@ -467,9 +467,9 @@ Leave both blank for a human to annotate. Possible action categories are:
     </details>
 
 21. **Upstream: `SuperTask._joinReader` should raise on timeout instead of carrying on.** Then `_partialLock` could go. ([SuperTask review thread](https://github.com/acq4/acq4/pull/652#discussion_r4759273525))
-    - Recommended action:
+    - Recommended action: human intervention would be warranted unless we're considering the PR as a whole, in which case immediate agent correction is fine
     - Sources: B1, and Copilot's SuperTask thread (outside Camera.py)
-    - Verdict:
+    - Verdict: good
 
     <details><summary>Reviewer text</summary>
 
@@ -482,10 +482,10 @@ Leave both blank for a human to annotate. Possible action categories are:
     </details>
 
 22. **`_finish` should use a bounded `tryLock(timeout)` and raise, as `ResultAccumulator` does.** ([Camera.py:954](https://github.com/acq4/acq4/pull/652/files#diff-ac3187e06b685bd2050fa39c69bb6cfffb6f236eb6879495e9573caa17fb8424R954))
-    - Recommended action:
+    - Recommended action: log the friction
     - Sources: CC1, CC2, XC2 (rated high), XC3 (rated high)
     - Check: confirmed that `_finish` waits with no timeout.
-    - Verdict:
+    - Verdict: meh. this could be part of prompting someone to notice the bigger picture, but it's not worth doing in isolation.
 
     <details><summary>Reviewer text</summary>
 
@@ -514,9 +514,9 @@ Leave both blank for a human to annotate. Possible action categories are:
     </details>
 
 23. **A skipped `tryLock` update leaves no trace; record or log it.** ([Camera.py:933](https://github.com/acq4/acq4/pull/652/files#diff-ac3187e06b685bd2050fa39c69bb6cfffb6f236eb6879495e9573caa17fb8424R933))
-    - Recommended action:
+    - Recommended action: log the friction
     - Sources: CH1 (in passing)
-    - Verdict:
+    - Verdict: meh. this is reasonable to notice, but misses the bigger picture.
 
     <details><summary>Reviewer text</summary>
 
@@ -530,9 +530,9 @@ Leave both blank for a human to annotate. Possible action categories are:
     </details>
 
 24. **The `SettlementMixin` docstring says "from any one thread", which this code contradicts; reword it to "serialized by the producer".** ([partial_results.py](https://github.com/acq4/acq4/blob/8fe76c61063b6a874f7cd31ecf585bdf91723002/acq4/util/partial_results.py))
-    - Recommended action:
+    - Recommended action: immediate agent correction, even though this involves correcting something outside the scope of this review, it's small enough and important enough to do now
     - Sources: CH2
-    - Verdict:
+    - Verdict: good
 
     <details><summary>Reviewer text</summary>
 
@@ -545,9 +545,9 @@ Leave both blank for a human to annotate. Possible action categories are:
     </details>
 
 25. **With snapshots, drop the lock that `asArray()` and `frameTimes()` gained.** ([Camera.py:1008](https://github.com/acq4/acq4/pull/652/files#diff-ac3187e06b685bd2050fa39c69bb6cfffb6f236eb6879495e9573caa17fb8424R1008))
-    - Recommended action:
+    - Recommended action: immediate agent correction, and it combines well with other suggestions
     - Sources: B3
-    - Verdict:
+    - Verdict: good
 
 
     <details><summary>Reviewer text</summary>
