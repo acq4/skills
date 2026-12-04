@@ -37,10 +37,10 @@ Leave both blank for a human to annotate. Possible action categories are:
 ## A. Same-object contract and result lifecycle
 
 1. **When the final frames don't extend the partial, raise instead of returning a new object.** ([Camera.py:777](https://github.com/acq4/acq4/pull/652/files#diff-ac3187e06b685bd2050fa39c69bb6cfffb6f236eb6879495e9573caa17fb8424R777))
-   - Recommended action:
+   - Recommended action: immediate agent correction
    - Sources: CP, CC1, CH1, XC1, CC2, CH2, XC2, XC3, B1–B6
    - Check: confirmed. `ResultAccumulator._fail` raises in the same situation.
-   - Verdict:
+   - Verdict: good
 
    <details><summary>Reviewer text</summary>
 
@@ -100,10 +100,10 @@ Leave both blank for a human to annotate. Possible action categories are:
    </details>
 
 2. **Delete the prefix check entirely, or make it an assertion.** The future only ever appends, so the check can't fail. ([Camera.py:949](https://github.com/acq4/acq4/pull/652/files#diff-ac3187e06b685bd2050fa39c69bb6cfffb6f236eb6879495e9573caa17fb8424R949))
-   - Recommended action:
+   - Recommended action: immediate agent correction
    - Sources: B2, and "raise or delete" across B1–B6
    - Check: plausible. Claude correctness confirmed the future only appends.
-   - Verdict:
+   - Verdict: good
 
    <details><summary>Reviewer text</summary>
 
@@ -122,10 +122,10 @@ Leave both blank for a human to annotate. Possible action categories are:
    </details>
 
 3. **Drop same-object identity for cameras; each partial returns a fresh `CameraTaskResult` snapshot.** The dock would dedupe on the settled frame count instead of `id(result)`, and the docstring of `TaskGui.handlePartialResult` would be softened. ([Camera.py:793](https://github.com/acq4/acq4/pull/652/files#diff-ac3187e06b685bd2050fa39c69bb6cfffb6f236eb6879495e9573caa17fb8424R793))
-   - Recommended action:
+   - Recommended action: immediate agent correction, though only if considering the whole PR. relative to just Camera.py's changes, this impacts outside code, and so should be raised to a human reviewer.
    - Sources: XH2, CH2 (as one of two options), B3
    - Check: the dock's `_liveImageKey` is the only identity consumer, and it only uses identity to dedupe.
-   - Verdict:
+   - Verdict: good, though I would want to see this go even further and suggest a redesign that drops the same-object contract entirely.
 
    <details><summary>Reviewer text</summary>
 
@@ -159,10 +159,10 @@ Leave both blank for a human to annotate. Possible action categories are:
    </details>
 
 4. **Keep identity, but publish by swapping a reference instead of mutating under a lock.** Caches are keyed by frame count, and consumers work on a local snapshot. ([Camera.py:933](https://github.com/acq4/acq4/pull/652/files#diff-ac3187e06b685bd2050fa39c69bb6cfffb6f236eb6879495e9573caa17fb8424R933))
-   - Recommended action:
+   - Recommended action: immediate agent correction (though hopefully this would be discarded in favor of a better design, such as item 3)
    - Sources: CH2
    - Check: relies on CPython's GIL making a single reference assignment atomic.
-   - Verdict:
+   - Verdict: meh. this notices the right friction, but the suggested change is short-sighted.
 
    <details><summary>Reviewer text</summary>
 
