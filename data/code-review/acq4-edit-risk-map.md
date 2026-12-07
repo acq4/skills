@@ -56,3 +56,6 @@ PatchPipette 664 (fix 79) · util 532 (224) · AutomationDebug 289 · experiment
 - "Test files" = count of test files mentioning the module name; a rough proxy, not coverage.
 - Fix% is by commit-subject prefix; looser conventions undercount.
 - High churn can mean actively developed (geometry.py, 153/153 recent), not fragile. High fix% plus high churn plus few authors is the real danger zone (Autopatch, cell_panel, orchestrator, fsm).
+
+## Threads
+Two threads are more likely to be a problem than any others: the `Camera` thread and the `GUI` thread.

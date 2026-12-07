@@ -1,4 +1,4 @@
-# PR 652 Camera.py: every suggestion from every review run
+# ACQ4 PR 652 Camera.py: every suggestion from every review run
 
 Fill in each `Verdict:` with good / bad / meh, and add a reason when it's not obvious.
 
@@ -560,9 +560,9 @@ Leave both blank for a human to annotate. Possible action categories are:
 ## C. Exposure edges and frame timing
 
 26. **Extract one shared helper for exposure edges, used by both `frameTimes()` and the settlement count.** ([Camera.py:865](https://github.com/acq4/acq4/pull/652/files#diff-ac3187e06b685bd2050fa39c69bb6cfffb6f236eb6879495e9573caa17fb8424R865))
-    - Recommended action:
+    - Recommended action: dragons! we need a high-effort review before working on this. immediate agent action if this was a higher-effort review.
     - Sources: CH1, XH1, CH2, XH2, B1–B6
-    - Verdict:
+    - Verdict: good, and that this is dragons territory.
 
     <details><summary>Reviewer text</summary>
 
@@ -612,13 +612,12 @@ Leave both blank for a human to annotate. Possible action categories are:
     </details>
 
 27. **Make it stateless: rescan the settled prefix on each partial.** About 100k samples takes roughly 0.1 ms. ([Camera.py:865](https://github.com/acq4/acq4/pull/652/files#diff-ac3187e06b685bd2050fa39c69bb6cfffb6f236eb6879495e9573caa17fb8424R865))
-    - Recommended action:
+    - Recommended action: log the friction
     - Sources: CH1, CH2, B2–B6
-    - Check: I dismissed this in round 1 as too costly. B3's estimate says I was wrong.
-    - Verdict:
+    - Verdict: meh. this is good to surface and discuss its tradeoffs, but the performance cost is in a critical path.
 
     <details><summary>Reviewer text</summary>
-
+    
     **CH1** (medium, finding 3):
     > **3. The incremental `_ExposureEdges` class is more machinery than the problem needs (simplicity)**
     > - **Where:** Camera.py:865-903, 836-849.
@@ -658,10 +657,10 @@ Leave both blank for a human to annotate. Possible action categories are:
     </details>
 
 29. **Settle frames on on-edges only; off-edges don't need tracking.** This also cuts the lag that `settleSpecs` reports. ([Camera.py:901](https://github.com/acq4/acq4/pull/652/files#diff-ac3187e06b685bd2050fa39c69bb6cfffb6f236eb6879495e9573caa17fb8424R901))
-    - Recommended action:
+    - Recommended action: immediate agent correction, but this is a critical code path, so would require high-effort review
     - Sources: XC2, B1–B4
     - Check: plausible. `frameTimes()` uses only `onTimes` for frames that have a pulse.
-    - Verdict:
+    - Verdict: good
 
     <details><summary>Reviewer text</summary>
 
@@ -684,10 +683,10 @@ Leave both blank for a human to annotate. Possible action categories are:
     </details>
 
 30. **Delete the dead `offTimes`/`txLen`/`expLen` block in `frameTimes()`.** ([Camera.py:1048–1055](https://github.com/acq4/acq4/blob/8fe76c61063b6a874f7cd31ecf585bdf91723002/acq4/devices/Camera/Camera.py#L1048-L1055))
-    - Recommended action:
+    - Recommended action: immediate agent correction, but this is untested critical code path, so would require high-effort review
     - Sources: CH2 (noted it), B1–B4
     - Check: confirmed. Those values are computed and never used.
-    - Verdict:
+    - Verdict: good
 
     <details><summary>Reviewer text</summary>
 
@@ -708,7 +707,7 @@ Leave both blank for a human to annotate. Possible action categories are:
 31. **Fix `< 0.5` to `< -0.5` in `frameTimes()` as a separate change.** It changes final results. ([Camera.py:1048](https://github.com/acq4/acq4/blob/8fe76c61063b6a874f7cd31ecf585bdf91723002/acq4/devices/Camera/Camera.py#L1048))
     - Recommended action:
     - Sources: B6
-    - Verdict:
+    - Verdict: bad. the correct fix is to do 30
 
     <details><summary>Reviewer text</summary>
 
