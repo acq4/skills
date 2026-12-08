@@ -624,11 +624,11 @@ Each concern's **Source** block lists the reviewers who raised it and quotes wha
 
 - **Where:** [Camera.py:865–903](https://github.com/acq4/acq4/pull/652/files#diff-ac3187e06b685bd2050fa39c69bb6cfffb6f236eb6879495e9573caa17fb8424R865-R903), [Camera.py:1036–1048](https://github.com/acq4/acq4/blob/8fe76c61063b6a874f7cd31ecf585bdf91723002/acq4/devices/Camera/Camera.py#L1036-L1048), [test_camera_partial_results.py:36–40](https://github.com/acq4/acq4/pull/652/files#diff-65283096291bb9ac2d003edab1730099b5d8e6748d55835dbd677353058c3bb5R36-R40)
 - **Problem:** "Settled" for frames is defined by an incremental copy of the pulse detection in `_computeFrameTimes`, which is what actually produces the published times. Its docstring says it uses `frameTimes()`' rule, but it finds off-edges with `exd < -0.5` where `frameTimes()` uses `exd < 0.5`, and it adds an "on-edge followed by off-edge" rule that `frameTimes()` doesn't have. The test helper copies the rule a third time. A future change to frame timing has to find every copy, or "settled means final" breaks silently.
-- **Importance:** ?
-- **Difficulty:** ?
+- **Importance:** 5
+- **Difficulty:** 4
 - **Solutions:**
   - **17.1** Extract one shared exposure-edge helper and use it in both `frameTimes()` and the settled-frame count.
-    - **Quality:** ? — good, and that this is dragons territory. Action: dragons! we need a high-effort review before working on this. immediate agent action if this was a higher-effort review.
+    - **Quality:** 4
 
     <details><summary>Details</summary>
 
@@ -637,7 +637,7 @@ Each concern's **Source** block lists the reviewers who raised it and quotes wha
     </details>
 
   - **17.2** Fix the `_ExposureEdges` docstring, which claims it uses the same rule as `frameTimes()`.
-    - **Quality:** ?
+    - **Quality:** 1
 
 <details><summary>Source</summary>
 
@@ -697,13 +697,14 @@ Each concern's **Source** block lists the reviewers who raised it and quotes wha
 
 - **Where:** [Camera.py:865–903](https://github.com/acq4/acq4/pull/652/files#diff-ac3187e06b685bd2050fa39c69bb6cfffb6f236eb6879495e9573caa17fb8424R865-R903), [Camera.py:845–850](https://github.com/acq4/acq4/pull/652/files#diff-ac3187e06b685bd2050fa39c69bb6cfffb6f236eb6879495e9573caa17fb8424R845-R850), [Camera.py:632](https://github.com/acq4/acq4/pull/652/files#diff-ac3187e06b685bd2050fa39c69bb6cfffb6f236eb6879495e9573caa17fb8424R632)
 - **Problem:** The class carries `_scanned`, `_last`, two different `base` offsets for first and later calls, `_lastOff`, and a `bisect` over a growing list, plus per-task state caching a row index. It exists so each partial only scans new samples. It is the hardest part of the diff to check by eye. The reviewers estimate a full rescan of the settled prefix at about 0.1 ms for 100k samples; that estimate is not profiled, and this is a critical path.
-- **Importance:** ?
-- **Difficulty:** ?
+- **Importance:** 3
+- **Difficulty:** 3
 - **Solutions:**
   - **18.1** Make it stateless: rescan the settled prefix with the shared helper (17.1) on each partial.
-    - **Quality:** ? — meh. this is good to surface and discuss its tradeoffs, but the performance cost is in a critical path. Action: log the friction.
-  - **18.2** Keep it incremental, but as a running count plus a scan offset rather than a class.
-    - **Quality:** ?
+    - **Quality:** 3, performance cost is in a critical path.
+  - **18.2** Keep it incremental, but as a running count plus a scan offset.
+    - **Quality:** 4
+
 
 <details><summary>Source</summary>
 
@@ -740,8 +741,8 @@ Each concern's **Source** block lists the reviewers who raised it and quotes wha
 
 - **Where:** [Camera.py:901–903](https://github.com/acq4/acq4/pull/652/files#diff-ac3187e06b685bd2050fa39c69bb6cfffb6f236eb6879495e9573caa17fb8424R901-R903), [Camera.py:1065–1071](https://github.com/acq4/acq4/blob/8fe76c61063b6a874f7cd31ecf585bdf91723002/acq4/devices/Camera/Camera.py#L1065-L1071)
 - **Problem:** `completePulses()` counts only on-edges followed by an off-edge, so a frame settles one exposure later than it needs to. `frameTimes()` sets `times[i] = onTimes[i]`, so frame *i*'s time is final as soon as on-edge *i* is in the settled samples. The extra wait is also why the reported settle lag (30) is too low.
-- **Importance:** ?
-- **Difficulty:** ?
+- **Importance:** 1
+- **Difficulty:** 3
 - **Solutions:**
   - **19.1** Settle frames on on-edges only: `min(nArrived, number of on-edges in the settled prefix)`.
     - **Quality:** ? — good. Action: immediate agent correction, but this is a critical code path, so would require high-effort review.
@@ -774,8 +775,8 @@ Each concern's **Source** block lists the reviewers who raised it and quotes wha
 
 - **Where:** [Camera.py:1048–1055](https://github.com/acq4/acq4/blob/8fe76c61063b6a874f7cd31ecf585bdf91723002/acq4/devices/Camera/Camera.py#L1048-L1055)
 - **Problem:** `exd < 0.5` matches every sample that isn't a rising edge, not just falling edges. The resulting `offTimes` only feed `txLen` and `expLen`, which are computed and never used. The code predates the PR, is untested, and sits in the critical frame-timing path.
-- **Importance:** ?
-- **Difficulty:** ?
+- **Importance:** 3
+- **Difficulty:** 3
 - **Solutions:**
   - **20.1** Delete the dead `offTimes`/`txLen`/`expLen` block.
     - **Quality:** ? — good. Action: immediate agent correction, but this is untested critical code path, so would require high-effort review.
@@ -809,8 +810,8 @@ Each concern's **Source** block lists the reviewers who raised it and quotes wha
 
 - **Where:** [Camera.py:1029–1031](https://github.com/acq4/acq4/pull/652/files#diff-ac3187e06b685bd2050fa39c69bb6cfffb6f236eb6879495e9573caa17fb8424R1029-R1031)
 - **Problem:** On a partial, `frameTimes()` runs over the whole preallocated exposure row, including samples not yet recorded. That is correct only because zeros can't create an on-edge.
-- **Importance:** ?
-- **Difficulty:** ?
+- **Importance:** 3
+- **Difficulty:** 2
 - **Solutions:**
   - **21.1** Pass only the settled prefix to the edge detection.
     - **Quality:** ?
@@ -825,12 +826,21 @@ Each concern's **Source** block lists the reviewers who raised it and quotes wha
 
 </details>
 
+
+### 21a. Access to unsetled region of DAQ results is likely to cause broad failures
+
+- **Where:** Noticed as generalization of (21), but may exist in multiple locations
+- **Problem:** The problem identified in (21) exposes a general weakness where users of partial DAQ results may unknowingly access data that has not yet settled. Architectural issue that invites downstream bugs.
+- **Importance:** 4
+- **Difficulty:** 4
+
+
 ### 22. Partial frames may not need final timestamps at all
 
 - **Where:** [Camera.py:839–850](https://github.com/acq4/acq4/pull/652/files#diff-ac3187e06b685bd2050fa39c69bb6cfffb6f236eb6879495e9573caa17fb8424R839-R850)
 - **Problem:** Partials publish only frames whose times are final, which is what requires the exposure-edge tracking. The only partial consumer, the camera dock, never reads frame times.
-- **Importance:** ?
-- **Difficulty:** ?
+- **Importance:** 0, despite no current consumers of partial frame times, this is a core service that many future users will depend on; we need to imagine likely future use cases as well, and core services need to be solid.
+- **Difficulty:** 5, would have preferred reviewer knows this is an invalid concern, but would have also accepted a request for human feedback, since "imagined future users" are not really documented anywhere; that's just in the heads of the users.
 - **Solutions:**
   - **22.1** Let "settled" mean "arrived" for frames, which removes most of the settlement machinery.
     - **Quality:** ?
@@ -849,8 +859,8 @@ Each concern's **Source** block lists the reviewers who raised it and quotes wha
 
 - **Where:** [Camera.py:1073–1077](https://github.com/acq4/acq4/blob/8fe76c61063b6a874f7cd31ecf585bdf91723002/acq4/devices/Camera/Camera.py#L1073-L1077), [test_camera_partial_results.py:23–27](https://github.com/acq4/acq4/pull/652/files#diff-65283096291bb9ac2d003edab1730099b5d8e6748d55835dbd677353058c3bb5R23-R27)
 - **Problem:** With one settled frame and one on-edge, a common first partial, `(times[-1] - times[0]) / (len(times) - 1)` divides 0 by 0 and warns. This path used to run only on final results; now it runs on every early partial. The new tests hide the warnings with an autouse fixture that suppresses `RuntimeWarning`.
-- **Importance:** ?
-- **Difficulty:** ?
+- **Importance:** 1
+- **Difficulty:** 2
 - **Solutions:**
   - **23.1** Compute `framePeriod` only when it is used, i.e. when `len(times) > len(onTimes)`.
     - **Quality:** ?
@@ -874,8 +884,8 @@ Each concern's **Source** block lists the reviewers who raised it and quotes wha
 
 - **Where:** [Camera.py:1008–1031](https://github.com/acq4/acq4/pull/652/files#diff-ac3187e06b685bd2050fa39c69bb6cfffb6f236eb6879495e9573caa17fb8424R1008-R1031), [Camera.py:1040](https://github.com/acq4/acq4/blob/8fe76c61063b6a874f7cd31ecf585bdf91723002/acq4/devices/Camera/Camera.py#L1040)
 - **Problem:** `frameTimes()` reads `expose.xvals("Time")`. In real runs `ResultAccumulator._finish` replaces the time axis built at allocation with one built from `getData()`'s rate and point count, so any difference (with downsampling, say) would make published settled times differ from final ones. The test that checks partial times uses `SyntheticDaq`, which never replaces its info, and on the mock rig no frame settles on the precise path.
-- **Importance:** ?
-- **Difficulty:** ?
+- **Importance:** 4
+- **Difficulty:** 2
 - **Solutions:**
   - **24.1** Add a mock-rig or fake-DAQ test where frames settle on the precise path and the DAQ info is rebuilt at finish, asserting that each partial's frame times match the final ones.
     - **Quality:** ?
@@ -894,6 +904,15 @@ Each concern's **Source** block lists the reviewers who raised it and quotes wha
 > - Fix: add a mock-rig or fake-DAQ test where frames settle on the precise path during the run and the DAQ result's info is rebuilt at finish. Then assert that each partial's `frameTimes()` matches the final ones for those frames.
 
 </details>
+
+### 24a. 
+
+- **Where:** Generalization from (24)
+- **Problem:** `ResultAccumulator._finish` replaces the time axis built at allocation with one built from `getData()`'s rate and point count. This feels spooky -- this is a core service that should be rock solid. We have promised that some values are stable, but then we also recalculate them later -- that's a recipe inviting errors. If we have any worry that these values are invalid, that suggests a major architectural deficiency that should be flagged. 
+- **Importance:** 4
+- **Difficulty:** 4
+
+
 
 ## D. The "is timing precise" predicate
 
