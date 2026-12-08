@@ -17,20 +17,14 @@ PR652 = REPO / "data/code-review/pr-652-camera-suggestions.md"
 
 def concern(cid, importance, difficulty, solutions=""):
     body = solutions or "- **Solutions:** none proposed."
-    return (
-        textwrap.dedent(
-            f"""\
+    return textwrap.dedent(f"""\
         ### {cid}. Concern {cid}
 
         - **Where:** [x.py:1](https://example.com)
         - **Problem:** problem {cid}
         - **Importance:** {importance}
         - **Difficulty:** {difficulty}
-        """
-        )
-        + body
-        + "\n\n<details><summary>Source</summary>\n\nsrc\n\n</details>\n\n"
-    )
+        """) + body + "\n\n<details><summary>Source</summary>\n\nsrc\n\n</details>\n\n"
 
 
 SOL1 = (
