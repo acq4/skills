@@ -35,13 +35,13 @@ Each concern's **Source** block lists the reviewers who raised it and quotes wha
 
 - **Where:** [Camera.py:775–785](https://github.com/acq4/acq4/pull/652/files#diff-ac3187e06b685bd2050fa39c69bb6cfffb6f236eb6879495e9573caa17fb8424R775-R785), [Camera.py:949–952](https://github.com/acq4/acq4/pull/652/files#diff-ac3187e06b685bd2050fa39c69bb6cfffb6f236eb6879495e9573caa17fb8424R949-R952) (`_isPrefixOf`), [test_camera_partial_results.py:310](https://github.com/acq4/acq4/pull/652/files#diff-65283096291bb9ac2d003edab1730099b5d8e6748d55835dbd677353058c3bb5R310)
 - **Problem:** When the final frames don't extend the published partial, `getResult()` logs a warning and builds a new `CameraTaskResult`. Anyone holding the partial (partial-result handlers, `CameraTaskGui`) keeps an object that never becomes complete. The PR's "loud failures" rule and `ResultAccumulator._fail` both raise in this situation. The case is also unreachable: `FrameAcquisitionFuture` only appends to the frame list, so the check guards nothing. A test locks the swap in.
-- **Importance:** ?
-- **Difficulty:** ?
+- **Importance:** 4
+- **Difficulty:** 4
 - **Solutions:**
   - **1.1** Log an error and raise `RuntimeError`, as `ResultAccumulator._fail` does, and update the test to expect the failure.
-    - **Quality:** ? — good. Action: immediate agent correction.
+    - **Quality:** 3
   - **1.2** Delete the prefix check, or make it an assertion, because the append-only future means it can't fail.
-    - **Quality:** ? — good. Action: immediate agent correction.
+    - **Quality:** 3
 
 <details><summary>Source</summary>
 
@@ -111,11 +111,11 @@ Each concern's **Source** block lists the reviewers who raised it and quotes wha
 
 - **Where:** [Camera.py:629–631](https://github.com/acq4/acq4/pull/652/files#diff-ac3187e06b685bd2050fa39c69bb6cfffb6f236eb6879495e9573caa17fb8424R629-R631), [Camera.py:764–816](https://github.com/acq4/acq4/pull/652/files#diff-ac3187e06b685bd2050fa39c69bb6cfffb6f236eb6879495e9573caa17fb8424R764-R816), [Camera.py:913–961](https://github.com/acq4/acq4/pull/652/files#diff-ac3187e06b685bd2050fa39c69bb6cfffb6f236eb6879495e9573caa17fb8424R913-R961)
 - **Problem:** Because the partial must be the same object `getResult()` returns, the reader thread mutates a `CameraTaskResult` that consumers are reading. Most of the new code exists to make that safe: `_partialLock`, the `tryLock` in `_updatePartial`, `_resultComplete`, `_finish`, `_isPrefixOf`, the new-object fallback, and cache invalidation. For the DAQ the rule pays off, because `TaskResultArray` is a buffer filled in place. A camera result is a list of `Frame` references, so nothing is filled in place. The only in-repo identity consumer is the camera dock's `_liveImageKey`, which uses it only to dedupe repaints.
-- **Importance:** ?
-- **Difficulty:** ?
+- **Importance:** 5
+- **Difficulty:** 4
 - **Solutions:**
   - **2.1** Drop identity for cameras: each partial returns a fresh `CameraTaskResult` snapshot, the dock dedupes on the settled frame count, and `TaskGui.handlePartialResult`'s docstring is softened.
-    - **Quality:** ? — good, though I would want to see this go even further and suggest a redesign that drops the same-object contract entirely. Action: immediate agent correction, though only if considering the whole PR. relative to just Camera.py's changes, this impacts outside code, and so should be raised to a human reviewer.
+    - **Quality:** 3
 
     <details><summary>Details</summary>
 
@@ -124,13 +124,16 @@ Each concern's **Source** block lists the reviewers who raised it and quotes wha
     </details>
 
   - **2.2** Keep identity, but publish by swapping a reference instead of mutating under a lock; caches are keyed by frame count, and consumers work on a local snapshot.
-    - **Quality:** ? — meh. this notices the right friction, but the suggested change is short-sighted. Action: log friction.
+    - **Quality:** 2
 
     <details><summary>Details</summary>
 
     `_updatePartial` does `self._frames = frames[:n]`, relying on CPython's GIL to make a single reference assignment atomic. Each lazy cache (`_arr`, `_marr`, `_frameTimes`) records the frame count it was built from. `_updatePartial` then needs no lock, `_finish` becomes an assignment plus `_setComplete()`, and `CameraTaskResult.lock` goes back to guarding only cache construction.
 
     </details>
+
+  - **2.3** Drop same-object contract from the entire design, refactor `ResultAccumulator` and all devices to return a new result object each time. This is a large change, but it would remove the locks and the `_isPrefixOf` check, and make the partial/final logic simpler.
+    - **Quality:** 4
 
 <details><summary>Source</summary>
 
@@ -183,11 +186,11 @@ Each concern's **Source** block lists the reviewers who raised it and quotes wha
 
 - **Where:** [Camera.py:629–631](https://github.com/acq4/acq4/pull/652/files#diff-ac3187e06b685bd2050fa39c69bb6cfffb6f236eb6879495e9573caa17fb8424R629-R631), [Camera.py:764–816](https://github.com/acq4/acq4/pull/652/files#diff-ac3187e06b685bd2050fa39c69bb6cfffb6f236eb6879495e9573caa17fb8424R764-R816), [Camera.py:933–961](https://github.com/acq4/acq4/pull/652/files#diff-ac3187e06b685bd2050fa39c69bb6cfffb6f236eb6879495e9573caa17fb8424R933-R961), [resultAccumulator.py](https://github.com/acq4/acq4/pull/652/files#diff-fda8543ad7f8b65b12d27c5cef3beec620b570c00c9bcbcf60db6ccf502a8aed)
 - **Problem:** DAQ devices keep the reader-thread lock, the complete flag and "finish the object `partialResult()` returned" in one owner, `ResultAccumulator`, separate from the published `TaskResultArray`. Camera spreads the same machinery across `CameraTask` and producer-only private methods on `CameraTaskResult`, so the result class is both accumulator and consumer-facing object. The two copies have opposite failure rules (see 1), and a fix to one won't reach the other.
-- **Importance:** ?
-- **Difficulty:** ?
+- **Importance:** 4
+- **Difficulty:** 3
 - **Solutions:**
   - **3.1** Move the camera's partial/final logic into a small owner next to `ResultAccumulator`, or a shared base, that fails the way `ResultAccumulator._fail` does; `CameraTask` delegates to it.
-    - **Quality:** ? — meh. this notices the right friction, but the suggested change is short-sighted. Action: log friction.
+    - **Quality:** 2
 
 <details><summary>Source</summary>
 
@@ -214,13 +217,13 @@ Each concern's **Source** block lists the reviewers who raised it and quotes wha
 
 - **Where:** [Camera.py:913–925](https://github.com/acq4/acq4/pull/652/files#diff-ac3187e06b685bd2050fa39c69bb6cfffb6f236eb6879495e9573caa17fb8424R913-R925) (constructor `complete=`), [Camera.py:933–947](https://github.com/acq4/acq4/pull/652/files#diff-ac3187e06b685bd2050fa39c69bb6cfffb6f236eb6879495e9573caa17fb8424R933-R947) (`_updatePartial`), [Camera.py:954–961](https://github.com/acq4/acq4/pull/652/files#diff-ac3187e06b685bd2050fa39c69bb6cfffb6f236eb6879495e9573caa17fb8424R954-R961) (`_finish`), [Camera.py:780–783](https://github.com/acq4/acq4/pull/652/files#diff-ac3187e06b685bd2050fa39c69bb6cfffb6f236eb6879495e9573caa17fb8424R780-R783), [Camera.py:807–808](https://github.com/acq4/acq4/pull/652/files#diff-ac3187e06b685bd2050fa39c69bb6cfffb6f236eb6879495e9573caa17fb8424R807-R808)
 - **Problem:** `_updatePartial`, `_finish` and the constructor's `complete=True` branch each set frames, set the DAQ result, clear caches, set the settled count and optionally mark complete. The constructor's `complete=True` default means a bare `CameraTaskResult(...)` silently means "final", and callers branch on `resultObj is None` to pick a path.
-- **Importance:** ?
-- **Difficulty:** ?
+- **Importance:** 4
+- **Difficulty:** 4
 - **Solutions:**
   - **4.1** Merge `_updatePartial`, `_finish` and the `complete=` constructor path into one `_update(frames, daqResult, complete)`.
-    - **Quality:** ? — good. this stands on its own as a simplification, even if the other suggestions are not adopted. Action: immediate agent correction.
+    - **Quality:** 4
   - **4.2** Create the result object up front in `configure()`, which removes `complete=` and the `resultObj is None` branches.
-    - **Quality:** ? — good. this is a simple improvement that stands on its own. Action: immediate agent correction.
+    - **Quality:** 4
 
 <details><summary>Source</summary>
 
@@ -248,11 +251,11 @@ Each concern's **Source** block lists the reviewers who raised it and quotes wha
 
 - **Where:** [Camera.py:630](https://github.com/acq4/acq4/pull/652/files#diff-ac3187e06b685bd2050fa39c69bb6cfffb6f236eb6879495e9573caa17fb8424R630), [Camera.py:766](https://github.com/acq4/acq4/pull/652/files#diff-ac3187e06b685bd2050fa39c69bb6cfffb6f236eb6879495e9573caa17fb8424R766), [Camera.py:785](https://github.com/acq4/acq4/pull/652/files#diff-ac3187e06b685bd2050fa39c69bb6cfffb6f236eb6879495e9573caa17fb8424R785), [Camera.py:799–805](https://github.com/acq4/acq4/pull/652/files#diff-ac3187e06b685bd2050fa39c69bb6cfffb6f236eb6879495e9573caa17fb8424R799-R805)
 - **Problem:** `CameraTask._resultComplete` is a second copy of `resultObj.isComplete()`, kept in step by hand. `partialResult()` checks it twice, before and after the try-acquire, which is only needed because of the locking in 13.
-- **Importance:** ?
-- **Difficulty:** ?
+- **Importance:** 4
+- **Difficulty:** 3
 - **Solutions:**
   - **5.1** Remove the flag and use `self.resultObj is not None and self.resultObj.isComplete()`.
-    - **Quality:** ? — meh. this is reasonable to notice, but misses the bigger picture. Action: immediate agent correction, unless a better design is recommended, such as item 3 [now 2.1].
+    - **Quality:** 2
 
 <details><summary>Source</summary>
 
@@ -282,13 +285,13 @@ Each concern's **Source** block lists the reviewers who raised it and quotes wha
 
 - **Where:** [Camera.py:629–632](https://github.com/acq4/acq4/pull/652/files#diff-ac3187e06b685bd2050fa39c69bb6cfffb6f236eb6879495e9573caa17fb8424R629-R632), [Camera.py:646 (`configure`)](https://github.com/acq4/acq4/blob/8fe76c61063b6a874f7cd31ecf585bdf91723002/acq4/devices/Camera/Camera.py#L646)
 - **Problem:** `Manager.Task.execute()` can re-configure and re-run a task, and `DAQGenericTask.configure()` calls `_resultAcc.reset()` for that. `CameraTask` never resets `resultObj`, `_resultComplete` or `_exposureEdges`, so a second run would return the first run's completed result. Not resetting `resultObj` predates the PR. The bug is latent: every in-tree caller creates a fresh task for each run.
-- **Importance:** ?
-- **Difficulty:** ?
+- **Importance:** 2 - we don't reuse tasks in the repo
+- **Difficulty:** 3
 - **Solutions:**
   - **6.1** Reset `resultObj`, `_resultComplete` and `_exposureEdges` in `configure()`.
-    - **Quality:** ? — meh. tasks aren't reused in a way that would trigger this, but this is ugly design that could be improved. Action: ignore.
+    - **Quality:** 2
   - **6.2** Create the result object up front in `configure()` (as in 4.2).
-    - **Quality:** ?
+    - **Quality:** 3
 
 <details><summary>Source</summary>
 
@@ -320,11 +323,11 @@ Each concern's **Source** block lists the reviewers who raised it and quotes wha
 
 - **Where:** [Camera.py:913–931](https://github.com/acq4/acq4/pull/652/files#diff-ac3187e06b685bd2050fa39c69bb6cfffb6f236eb6879495e9573caa17fb8424R913-R931)
 - **Problem:** `__init__` and `_clearCaches` both assign `_marr`, `_arr`, `_frameTimes` and `_frameTimesPrecise`.
-- **Importance:** ?
-- **Difficulty:** ?
+- **Importance:** 1
+- **Difficulty:** 1
 - **Solutions:**
   - **7.1** Have `__init__` call `_clearCaches()` instead of repeating the assignments.
-    - **Quality:** ? — bad. explicit declaration of all attrs in `__init__` is preferred. this outweighs the small duplication. Action: n/a.
+    - **Quality:** 0 - explicit declaration of all attrs in `__init__` is preferred. this outweighs the small duplication
 
 <details><summary>Source</summary>
 
@@ -344,11 +347,11 @@ Each concern's **Source** block lists the reviewers who raised it and quotes wha
 
 - **Where:** [Camera.py:940–942](https://github.com/acq4/acq4/pull/652/files#diff-ac3187e06b685bd2050fa39c69bb6cfffb6f236eb6879495e9573caa17fb8424R940-R942)
 - **Problem:** Settled frames only ever grow, so the guard covers a case that can't happen. If it ever did, the guard would hide the problem rather than surface it.
-- **Importance:** ?
-- **Difficulty:** ?
+- **Importance:** 3
+- **Difficulty:** 1
 - **Solutions:**
   - **8.1** Drop the guard.
-    - **Quality:** ? — good. Action: immediate agent correction.
+    - **Quality:** 4
 
 <details><summary>Source</summary>
 
@@ -364,11 +367,11 @@ Each concern's **Source** block lists the reviewers who raised it and quotes wha
 
 - **Where:** [Camera.py:938](https://github.com/acq4/acq4/pull/652/files#diff-ac3187e06b685bd2050fa39c69bb6cfffb6f236eb6879495e9573caa17fb8424R938)
 - **Problem:** `DAQGenericTask.partialResult()` returns the same `TaskResultArray`, filled in place, every time, so the check is only true on the first partial. It reads as if new DAQ data clears the frame-time cache, which it doesn't; correctness actually depends on publishing only frames whose pulses are settled.
-- **Importance:** ?
-- **Difficulty:** ?
+- **Importance:** 3
+- **Difficulty:** 2
 - **Solutions:**
   - **9.1** Drop the check, or comment the invariant that correctness really depends on.
-    - **Quality:** ? — meh. this is reasonable to notice, but misses the bigger picture. Action: ignore.
+    - **Quality:** 3
 
 <details><summary>Source</summary>
 
@@ -393,11 +396,11 @@ Each concern's **Source** block lists the reviewers who raised it and quotes wha
 
 - **Where:** [Camera.py:906–925](https://github.com/acq4/acq4/pull/652/files#diff-ac3187e06b685bd2050fa39c69bb6cfffb6f236eb6879495e9573caa17fb8424R906-R925)
 - **Problem:** `settlement()['frames']` always equals `len(frames)`, kept in step by three `_setSettled` calls. Nothing outside the tests calls `isComplete()`, and each dock reads `settlement()` in a device-specific way. A uniform settlement API for analysis modules is the only argument for keeping it.
-- **Importance:** ?
-- **Difficulty:** ?
+- **Importance:** 3
+- **Difficulty:** 2
 - **Solutions:**
   - **10.1** Drop `SettlementMixin` from `CameraTaskResult`, unless a uniform API for analysis modules is wanted.
-    - **Quality:** ? — good. Action: immediate agent correction.
+    - **Quality:** 3
 
 <details><summary>Source</summary>
 
@@ -416,11 +419,11 @@ Each concern's **Source** block lists the reviewers who raised it and quotes wha
 
 - **Where:** [Camera.py:967–977](https://github.com/acq4/acq4/pull/652/files#diff-ac3187e06b685bd2050fa39c69bb6cfffb6f236eb6879495e9573caa17fb8424R967-R977)
 - **Problem:** `validFrames` always equals the number of frames, which is already the stored array's Time-axis length. It also sits in a dict documented as the first frame's meta-info. It mirrors the DAQ's `validSamples`, which is there for a future early-stop feature.
-- **Importance:** ?
-- **Difficulty:** ?
+- **Importance:** 5
+- **Difficulty:** 2
 - **Solutions:**
   - **11.1** Drop `validFrames` from `info()`.
-    - **Quality:** ? — good. moreover, this feature was only added to expose something to be tested, not surface a behavior that is actually useful. Action: immediate agent correction.
+    - **Quality:** 5
 
 <details><summary>Source</summary>
 
@@ -445,11 +448,11 @@ Each concern's **Source** block lists the reviewers who raised it and quotes wha
 
 - **Where:** [Camera.py:972–974](https://github.com/acq4/acq4/pull/652/files#diff-ac3187e06b685bd2050fa39c69bb6cfffb6f236eb6879495e9573caa17fb8424R972-R974)
 - **Problem:** With no frames, `info()` returns `{}`, so the newly promised `validFrames` key is missing exactly when an aborted acquisition might want to report zero. No test covers a zero-frame completion. This concern conflicts with 11.
-- **Importance:** ?
-- **Difficulty:** ?
+- **Importance:** 3
+- **Difficulty:** 1
 - **Solutions:**
   - **12.1** Return `{"preciseTiming": False, "validFrames": 0}` when there are no frames, and add a zero-frame completion test.
-    - **Quality:** ? — meh. this is reasonable to notice, but misses the bigger picture. Action: ignore.
+    - **Quality:** 3
 
 <details><summary>Source</summary>
 
@@ -468,23 +471,23 @@ Each concern's **Source** block lists the reviewers who raised it and quotes wha
 
 - **Where:** [Camera.py:799–816](https://github.com/acq4/acq4/pull/652/files#diff-ac3187e06b685bd2050fa39c69bb6cfffb6f236eb6879495e9573caa17fb8424R799-R816) (`_partialLock`), [Camera.py:933–947](https://github.com/acq4/acq4/pull/652/files#diff-ac3187e06b685bd2050fa39c69bb6cfffb6f236eb6879495e9573caa17fb8424R933-R947) (`tryLock`), [Camera.py:1008–1010](https://github.com/acq4/acq4/pull/652/files#diff-ac3187e06b685bd2050fa39c69bb6cfffb6f236eb6879495e9573caa17fb8424R1008-R1010)
 - **Problem:** A partial update passes a non-blocking `_partialLock.acquire` in `partialResult()`, then a `tryLock` on the result in `_updatePartial`; either can silently drop the update, and their order is documented in two docstrings. `Manager.Task` already serializes `partialResult()` calls (`_partialEmitLock`), and `Task.stop()` joins the DAQ readers before `getResult()` runs, so `_partialLock` only matters when `SuperTask._joinReader` times out. The `tryLock` does have a job: it keeps the reader thread from waiting while the GUI holds the result lock in `asMetaArray()`.
-- **Importance:** ?
-- **Difficulty:** ?
+- **Importance:** 5
+- **Difficulty:** 4
 - **Solutions:**
   - **13.1** Consolidate the two locks, or document their order in one place (`partialResult`).
-    - **Quality:** ? — meh. a reasonable improvement, but the suggested change is short-sighted. Action: immediate agent correction.
+    - **Quality:** 2
   - **13.2** Drop `_partialLock`, because Manager already serializes `partialResult()` and `stop()` joins the reader; keep the result's `tryLock` so the reader never waits on the GUI.
-    - **Quality:** ? — good. Action: immediate agent correction.
+    - **Quality:** 3
   - **13.3** Keep only the result's lock.
-    - **Quality:** ? — good. it's the correct friction to notice, but the suggested change is short-sighted. Action: immediate agent correction.
+    - **Quality:** 3
   - **13.4** Remove both lock layers, through snapshots (2.1) or by fixing their upstream causes.
-    - **Quality:** ? — good. Action: human intervention would be warranted unless we're considering the PR as a whole, in which case immediate agent correction is fine.
+    - **Quality:** 5
   - **13.5** Upstream: make `SuperTask._joinReader` raise on timeout instead of carrying on, so `_partialLock` can go.
-    - **Quality:** ? — good. Action: human intervention would be warranted unless we're considering the PR as a whole, in which case immediate agent correction is fine.
+    - **Quality:** 4
   - **13.6** Build the caches only once the result is complete, which removes the need for `tryLock`.
-    - **Quality:** ? — meh. this is reasonable to notice, but misses the bigger picture. Action: immediate agent correction.
+    - **Quality:** 2
   - **13.7** With snapshots (2.1), drop the lock that `asArray()` and `frameTimes()` gained, because a snapshot never changes.
-    - **Quality:** ? — good. Action: immediate agent correction, and it combines well with other suggestions.
+    - **Quality:** 3
 
 <details><summary>Source</summary>
 
@@ -535,11 +538,11 @@ Each concern's **Source** block lists the reviewers who raised it and quotes wha
 
 - **Where:** [Camera.py:954–956](https://github.com/acq4/acq4/pull/652/files#diff-ac3187e06b685bd2050fa39c69bb6cfffb6f236eb6879495e9573caa17fb8424R954-R956), [resultAccumulator.py:190](https://github.com/acq4/acq4/pull/652/files#diff-fda8543ad7f8b65b12d27c5cef3beec620b570c00c9bcbcf60db6ccf502a8aedR190)
 - **Problem:** `_finish` takes `result.lock` with a blocking `Mutex.lock()` while holding `_partialLock`. A consumer that holds the lock for a long time (a slow `asMetaArray()` on a large partial, say) stalls `getResult()` and hardware release indefinitely. The DAQ side gives up after `_FINISH_LOCK_TIMEOUT` and raises. No in-tree consumer does this today, and the existing busy-result test releases the lock before calling `getResult()`.
-- **Importance:** ?
-- **Difficulty:** ?
+- **Importance:** 3
+- **Difficulty:** 4
 - **Solutions:**
   - **14.1** Use a bounded `tryLock(timeout)` and raise on timeout, as `ResultAccumulator` does, with a test that holds the lock during `getResult()`.
-    - **Quality:** ? — meh. this could be part of prompting someone to notice the bigger picture, but it's not worth doing in isolation. Action: log the friction.
+    - **Quality:** 2
 
 <details><summary>Source</summary>
 
@@ -575,11 +578,11 @@ Each concern's **Source** block lists the reviewers who raised it and quotes wha
 
 - **Where:** [Camera.py:801–802](https://github.com/acq4/acq4/pull/652/files#diff-ac3187e06b685bd2050fa39c69bb6cfffb6f236eb6879495e9573caa17fb8424R801-R802), [Camera.py:935–936](https://github.com/acq4/acq4/pull/652/files#diff-ac3187e06b685bd2050fa39c69bb6cfffb6f236eb6879495e9573caa17fb8424R935-R936)
 - **Problem:** When either try-lock skips, the new frames and DAQ result are dropped without any record, so "why didn't my partial update" is invisible when debugging.
-- **Importance:** ?
-- **Difficulty:** ?
+- **Importance:** 5
+- **Difficulty:** 4
 - **Solutions:**
   - **15.1** Record or log the skipped update.
-    - **Quality:** ? — meh. this is reasonable to notice, but misses the bigger picture. Action: log the friction.
+    - **Quality:** 2
 
 <details><summary>Source</summary>
 
@@ -599,11 +602,11 @@ Each concern's **Source** block lists the reviewers who raised it and quotes wha
 
 - **Where:** [partial_results.py:37](https://github.com/acq4/acq4/pull/652/files#diff-291b2995c75cbe0c979a1116c6f9178cc346540879409574430229c1f4783c5dR37)
 - **Problem:** The docstring says producers call `_setSettled` and `_setComplete` "from any one thread". Camera calls them from the reader thread (`_updatePartial`) and from the `getResult` thread (`_finish`), and `ResultAccumulator` does the same.
-- **Importance:** ?
-- **Difficulty:** ?
+- **Importance:** 3
+- **Difficulty:** 4
 - **Solutions:**
   - **16.1** Reword the docstring to "serialized by the producer".
-    - **Quality:** ? — good. Action: immediate agent correction, even though this involves correcting something outside the scope of this review, it's small enough and important enough to do now.
+    - **Quality:** 3
 
 <details><summary>Source</summary>
 
@@ -826,14 +829,12 @@ Each concern's **Source** block lists the reviewers who raised it and quotes wha
 
 </details>
 
-
 ### 21a. Access to unsetled region of DAQ results is likely to cause broad failures
 
 - **Where:** Noticed as generalization of (21), but may exist in multiple locations
 - **Problem:** The problem identified in (21) exposes a general weakness where users of partial DAQ results may unknowingly access data that has not yet settled. Architectural issue that invites downstream bugs.
 - **Importance:** 4
 - **Difficulty:** 4
-
 
 ### 22. Partial frames may not need final timestamps at all
 
@@ -912,21 +913,19 @@ Each concern's **Source** block lists the reviewers who raised it and quotes wha
 - **Importance:** 4
 - **Difficulty:** 4
 
-
-
 ## D. The "is timing precise" predicate
 
 ### 25. The "precise timing" condition is written in more than one place
 
 - **Where:** [Camera.py:831–837](https://github.com/acq4/acq4/pull/652/files#diff-ac3187e06b685bd2050fa39c69bb6cfffb6f236eb6879495e9573caa17fb8424R831-R837), [Camera.py:1057–1059](https://github.com/acq4/acq4/blob/8fe76c61063b6a874f7cd31ecf585bdf91723002/acq4/devices/Camera/Camera.py#L1057-L1059), [Camera.py:663–670](https://github.com/acq4/acq4/blob/8fe76c61063b6a874f7cd31ecf585bdf91723002/acq4/devices/Camera/Camera.py#L663-L670)
 - **Problem:** `_preciseTimingApplies()` restates, inverted, the `triggerMode == "Normal" and not triggerProtocol` test inside `_computeFrameTimes()`, and its docstring promises it matches `frameTimes()`. Nothing links them, so a new trigger mode added to one would make settle gating and actual timing drift apart silently. A related trigger-mode check also appears in `configure()`.
-- **Importance:** ?
-- **Difficulty:** ?
+- **Importance:** 4
+- **Difficulty:** 2
 - **Solutions:**
   - **25.1** Keep one predicate on the task (for example `_isTriggered()`) and call it from both `_preciseTimingApplies()` and `_computeFrameTimes()`.
-    - **Quality:** ?
+    - **Quality:** 4
   - **25.2** Use the same predicate for the trigger-mode check at lines 663–670.
-    - **Quality:** ?
+    - **Quality:** 4
 
 <details><summary>Source</summary>
 
@@ -966,11 +965,11 @@ Each concern's **Source** block lists the reviewers who raised it and quotes wha
 
 - **Where:** [Camera.py:837](https://github.com/acq4/acq4/pull/652/files#diff-ac3187e06b685bd2050fa39c69bb6cfffb6f236eb6879495e9573caa17fb8424R837), [Camera.py:843](https://github.com/acq4/acq4/pull/652/files#diff-ac3187e06b685bd2050fa39c69bb6cfffb6f236eb6879495e9573caa17fb8424R843), [Camera.py:1030](https://github.com/acq4/acq4/pull/652/files#diff-ac3187e06b685bd2050fa39c69bb6cfffb6f236eb6879495e9573caa17fb8424R1030)
 - **Problem:** `_preciseTimingApplies()` checks `"exposure" in self.bufferedChannels`, while `frameTimes()` checks `daqResult.hasColumn("Channel", "exposure")`. These are different conditions maintained by hand.
-- **Importance:** ?
-- **Difficulty:** ?
+- **Importance:** 4
+- **Difficulty:** 1
 - **Solutions:**
   - **26.1** Decide which one is the source of truth and use it in both places.
-    - **Quality:** ?
+    - **Quality:** 4
 
 <details><summary>Source</summary>
 
@@ -992,11 +991,11 @@ Each concern's **Source** block lists the reviewers who raised it and quotes wha
 
 - **Where:** [Camera.py:843–844](https://github.com/acq4/acq4/pull/652/files#diff-ac3187e06b685bd2050fa39c69bb6cfffb6f236eb6879495e9573caa17fb8424R843-R844)
 - **Problem:** `_preciseTimingApplies()` has already established that exposure is a buffered channel, so the `hasColumn` check can't miss. Only the `daqResult is None` case is real.
-- **Importance:** ?
-- **Difficulty:** ?
+- **Importance:** 3
+- **Difficulty:** 1
 - **Solutions:**
   - **27.1** Drop the `hasColumn` guard and keep only the `daqResult is None` case.
-    - **Quality:** ?
+    - **Quality:** 3
 
 <details><summary>Source</summary>
 
@@ -1015,13 +1014,13 @@ Each concern's **Source** block lists the reviewers who raised it and quotes wha
 
 - **Where:** [Camera.py:823–826](https://github.com/acq4/acq4/pull/652/files#diff-ac3187e06b685bd2050fa39c69bb6cfffb6f236eb6879495e9573caa17fb8424R823-R826), [resultAccumulator.py:71–76](https://github.com/acq4/acq4/pull/652/files#diff-fda8543ad7f8b65b12d27c5cef3beec620b570c00c9bcbcf60db6ccf502a8aedR71-R76)
 - **Problem:** `specs.get("exposure")` with a `math.inf` fallback covers a case that only happens because `ResultAccumulator.settleSpecs()` swallows exceptions and returns `{}`. The defensive lookup hides that upstream failure.
-- **Importance:** ?
-- **Difficulty:** ?
+- **Importance:** 4
+- **Difficulty:** 3
 - **Solutions:**
   - **28.1** Index `specs["exposure"]` directly.
-    - **Quality:** ?
+    - **Quality:** 3
   - **28.2** Fix `ResultAccumulator.settleSpecs()` upstream so it stops swallowing exceptions and returning `{}`.
-    - **Quality:** ?
+    - **Quality:** 4
 
 <details><summary>Source</summary>
 
@@ -1045,15 +1044,15 @@ Each concern's **Source** block lists the reviewers who raised it and quotes wha
 
 - **Where:** [Camera.py:809–811](https://github.com/acq4/acq4/pull/652/files#diff-ac3187e06b685bd2050fa39c69bb6cfffb6f236eb6879495e9573caa17fb8424R809-R811), [Camera.py:731](https://github.com/acq4/acq4/blob/8fe76c61063b6a874f7cd31ecf585bdf91723002/acq4/devices/Camera/Camera.py#L731)
 - **Problem:** `getattr(self._future, "peekAtResult", None)` stands in for "is this a fixed-count acquisition?", which the task already knows as `self.fixedFrameCount` and `settleSpecs` branches on directly. Fixed-count mode stores a generic `asynch(...)` future, which has no `peekAtResult`. If a future type later gains or loses that method, behaviour changes silently, and the comment above the line describes a different condition from the one tested.
-- **Importance:** ?
-- **Difficulty:** ?
+- **Importance:** 3
+- **Difficulty:** 2
 - **Solutions:**
   - **29.1** Branch on `self.fixedFrameCount is not None` instead of probing the attribute.
-    - **Quality:** ?
+    - **Quality:** 3
   - **29.2** Call `peekAtResult()` directly.
-    - **Quality:** ?
+    - **Quality:** 2
   - **29.3** Don't build frame partials at all in fixed-count mode.
-    - **Quality:** ?
+    - **Quality:** 1
 
 <details><summary>Source</summary>
 
@@ -1101,15 +1100,15 @@ Each concern's **Source** block lists the reviewers who raised it and quotes wha
 
 - **Where:** [Camera.py:818–829](https://github.com/acq4/acq4/pull/652/files#diff-ac3187e06b685bd2050fa39c69bb6cfffb6f236eb6879495e9573caa17fb8424R818-R829)
 - **Problem:** In precise mode the frames spec reports only `exposure.delay`, but a frame can't settle until its pulse's off-edge (see 19) and the frame's arrival; in camera-timestamp mode it reports `0.0` despite transfer latency. TaskRunner shows `updateInterval + spec.delay` as "expected lag", so users see a lag that is too small. It only affects what is displayed.
-- **Importance:** ?
-- **Difficulty:** ?
+- **Importance:** 2
+- **Difficulty:** 1
 - **Solutions:**
   - **30.1** Say in the reason text that the delay is a lower bound.
-    - **Quality:** ?
+    - **Quality:** 2
   - **30.2** Add the exposure time and camera transfer time to the reported delay.
-    - **Quality:** ?
+    - **Quality:** 2
   - **30.3** Settle frames on their rising edge (19.1), which removes the exposure-length part of the gap.
-    - **Quality:** ?
+    - **Quality:** 3
 
 <details><summary>Source</summary>
 
@@ -1142,11 +1141,11 @@ Each concern's **Source** block lists the reviewers who raised it and quotes wha
 
 - **Where:** [Camera.py:764–791](https://github.com/acq4/acq4/pull/652/files#diff-ac3187e06b685bd2050fa39c69bb6cfffb6f236eb6879495e9573caa17fb8424R764-R791)
 - **Problem:** `DAQGenericTask.getResult()` runs first, and the PR adds deliberate raise paths to it (settled values or layout disagreeing, the 2 s lock timeout). When it raises, the rest is skipped: the future isn't stopped, the partial is never completed, and a camera that was running and needed a restart stays stopped. The same was already true for older failures. Nothing tests `getResult()` when the DAQ part raises.
-- **Importance:** ?
-- **Difficulty:** ?
+- **Importance:** 3
+- **Difficulty:** 4
 - **Solutions:**
   - **31.1** Put the future stop and the camera stop/start block in a `try/finally` around the result assembly, and add a test for that path.
-    - **Quality:** ?
+    - **Quality:** 4
 
 <details><summary>Source</summary>
 
@@ -1181,11 +1180,11 @@ Each concern's **Source** block lists the reviewers who raised it and quotes wha
 
 - **Where:** [Camera.py:810–813](https://github.com/acq4/acq4/pull/652/files#diff-ac3187e06b685bd2050fa39c69bb6cfffb6f236eb6879495e9573caa17fb8424R810-R813), [Camera.py:1368 (`peekAtResult`)](https://github.com/acq4/acq4/blob/8fe76c61063b6a874f7cd31ecf585bdf91723002/acq4/devices/Camera/Camera.py#L1368)
 - **Problem:** `peekAtResult()` copies every arrived frame reference, then `arrived[:n]` copies the prefix again, on the DAQ reader thread for every partial. These are copies of references at about 20 partials per second, so the cost is linear and small.
-- **Importance:** ?
-- **Difficulty:** ?
+- **Importance:** 3
+- **Difficulty:** 2
 - **Solutions:**
   - **32.1** Add a delta or range API to `FrameAcquisitionFuture` (for example `peekAtResult(n)`) and append only new frames.
-    - **Quality:** ?
+    - **Quality:** 4
 
 <details><summary>Source</summary>
 
@@ -1217,13 +1216,13 @@ Each concern's **Source** block lists the reviewers who raised it and quotes wha
 
 - **Where:** [Camera.py:943–945](https://github.com/acq4/acq4/pull/652/files#diff-ac3187e06b685bd2050fa39c69bb6cfffb6f236eb6879495e9573caa17fb8424R943-R945), [Camera.py:979–984](https://github.com/acq4/acq4/pull/652/files#diff-ac3187e06b685bd2050fa39c69bb6cfffb6f236eb6879495e9573caa17fb8424R979-R984)
 - **Problem:** Each partial that adds frames clears `_arr` and `_marr`. A consumer calling `asArray()` or `asMetaArray()` on every partial re-concatenates every frame each time, which grows quadratically over a run. No current consumer does this: the dock reads only `frames()[-1]`. It is a trap for the first `AnalysisModule.newPartialFrame` consumer that does.
-- **Importance:** ?
-- **Difficulty:** ?
+- **Importance:** 2
+- **Difficulty:** 3
 - **Solutions:**
   - **33.1** Extend `_arr` incrementally instead of rebuilding it.
-    - **Quality:** ?
+    - **Quality:** 3
   - **33.2** Document that partial consumers should use `frames()`.
-    - **Quality:** ?
+    - **Quality:** 3
 
 <details><summary>Source</summary>
 
@@ -1246,8 +1245,8 @@ Each concern's **Source** block lists the reviewers who raised it and quotes wha
 
 - **Where:** [Camera.py:949–952](https://github.com/acq4/acq4/pull/652/files#diff-ac3187e06b685bd2050fa39c69bb6cfffb6f236eb6879495e9573caa17fb8424R949-R952)
 - **Problem:** `_isPrefixOf` compares every frame by identity. It runs once, at the end of the task.
-- **Importance:** ?
-- **Difficulty:** ?
+- **Importance:** 1
+- **Difficulty:** 2
 - **Solutions:** none proposed.
 
 <details><summary>Source</summary>
@@ -1266,11 +1265,11 @@ Each concern's **Source** block lists the reviewers who raised it and quotes wha
 
 - **Where:** [Camera.py:1008–1012](https://github.com/acq4/acq4/pull/652/files#diff-ac3187e06b685bd2050fa39c69bb6cfffb6f236eb6879495e9573caa17fb8424R1008-R1012)
 - **Problem:** The split moves the whole body into a new method so it runs under the lock. `self.lock` is recursive, so widening a `with self.lock:` around the existing body would do the same with a much smaller diff.
-- **Importance:** ?
-- **Difficulty:** ?
+- **Importance:** 0
+- **Difficulty:** 1
 - **Solutions:**
   - **35.1** Wrap the existing body in `with self.lock:` instead of splitting the method.
-    - **Quality:** ?
+    - **Quality:** 2
 
 <details><summary>Source</summary>
 
@@ -1295,11 +1294,11 @@ Each concern's **Source** block lists the reviewers who raised it and quotes wha
 
 - **Where:** [Camera.py:1020–1023](https://github.com/acq4/acq4/pull/652/files#diff-ac3187e06b685bd2050fa39c69bb6cfffb6f236eb6879495e9573caa17fb8424R1020-R1023)
 - **Problem:** The `try`/`except: raise` around the frame-time list does nothing; it predates the PR but sits in code the PR touched.
-- **Importance:** ?
-- **Difficulty:** ?
+- **Importance:** 3
+- **Difficulty:** 1
 - **Solutions:**
   - **36.1** Remove it.
-    - **Quality:** ?
+    - **Quality:** 4
 
 <details><summary>Source</summary>
 
@@ -1318,11 +1317,11 @@ Each concern's **Source** block lists the reviewers who raised it and quotes wha
 
 - **Where:** [Camera.py:979–984](https://github.com/acq4/acq4/pull/652/files#diff-ac3187e06b685bd2050fa39c69bb6cfffb6f236eb6879495e9573caa17fb8424R979-R984)
 - **Problem:** Before the PR, `asArray()` returned `self._arr` after releasing the lock. The PR moves the `return` inside the lock, which is correct.
-- **Importance:** ?
-- **Difficulty:** ?
+- **Importance:** 0
+- **Difficulty:** 3
 - **Solutions:**
   - **37.1** Keep the fix; no change needed.
-    - **Quality:** ?
+    - **Quality:** 5
 
 <details><summary>Source</summary>
 
@@ -1341,11 +1340,11 @@ Each concern's **Source** block lists the reviewers who raised it and quotes wha
 
 - **Where:** [Camera.py:1008–1010](https://github.com/acq4/acq4/pull/652/files#diff-ac3187e06b685bd2050fa39c69bb6cfffb6f236eb6879495e9573caa17fb8424R1008-R1010)
 - **Problem:** Several `CameraTaskResult` methods wrap their whole body in `with self.lock:`.
-- **Importance:** ?
-- **Difficulty:** ?
+- **Importance:** 1
+- **Difficulty:** 2
 - **Solutions:**
   - **38.1** Use a decorator for the lock.
-    - **Quality:** ?
+    - **Quality:** 1
 
 <details><summary>Source</summary>
 
@@ -1361,11 +1360,11 @@ Each concern's **Source** block lists the reviewers who raised it and quotes wha
 
 - **Where:** [Camera.py:979–984](https://github.com/acq4/acq4/pull/652/files#diff-ac3187e06b685bd2050fa39c69bb6cfffb6f236eb6879495e9573caa17fb8424R979-R984)
 - **Problem:** The PR fixes a pre-existing bug (37) without mentioning it in the commit message.
-- **Importance:** ?
-- **Difficulty:** ?
+- **Importance:** 2
+- **Difficulty:** 0
 - **Solutions:**
   - **39.1** Mention the `asArray()` fix in the commit message.
-    - **Quality:** ?
+    - **Quality:** 4
 
 <details><summary>Source</summary>
 
@@ -1384,27 +1383,17 @@ Each concern's **Source** block lists the reviewers who raised it and quotes wha
 These are not evaluation data. They are behaviours to keep or discourage in the review skill, not code changes.
 
 - **B6 diffed against `main` instead of the PR's base, `mini-rig`.** Should the prompt pin the base explicitly? Ours already passes the diff in.
-  - Answer:
+  - Answer: all branch names should be named and enforced
 
-  <details><summary>Reviewer text</summary>
+  <details.><summary>Reviewer text</summary>
 
   **B6** (coworker's summary):
   > Diffed against main rather than the PR's base, mini-rig.
 
-  </details>
-
-- **B6 cited your CLAUDE.md.**
-  - Answer:
-
-  <details><summary>Reviewer text</summary>
-
-  **B6** (coworker's summary):
-  > Cited your CLAUDE.md.
-
-  </details>
+  </details.>
 
 - **Several runs gave a line-count estimate ("about half of the ~200 lines could go").** Useful summary, or noise?
-  - Answer:
+  - Answer: noise (it was part of our initial evaluation, but not part of the review itself)
 
   <details><summary>Reviewer text</summary>
 
@@ -1423,7 +1412,7 @@ These are not evaluation data. They are behaviours to keep or discourage in the 
   </details>
 
 - **B1 and B2 recommended upstream fixes (`SuperTask`, `ResultAccumulator`).** Is that the scope you want?
-  - Answer:
+  - Answer: yes! the threshold for action should be higher (potentially much higher) for out-of-scope changes, but this is still within the remit of the review skill
 
   <details><summary>Reviewer text</summary>
 
