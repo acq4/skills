@@ -1,3 +1,5 @@
 # Correctness lens
 
-Work out what the change is meant to do, then whether it does it, in every situation it will meet once merged. Report what would go wrong and how much it would matter.
+1. From the stated intent and the code the change touches, write down (for yourself, not the report) the situations the change has to handle and what should happen in each.
+2. Walk the change through each one, following the calls into the surrounding code.
+3. Report each place where the change does something other than what should happen, and how much that matters.
