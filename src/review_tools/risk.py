@@ -119,6 +119,10 @@ class RiskModel:
     def __init__(
         self, repo: str | pathlib.Path, churn: dict, human_risks: list[HumanRisk]
     ):
+        if "classes" not in churn:
+            raise ValueError(
+                "churn data has no class table; regenerate it with the current churn.py"
+            )
         self.repo = pathlib.Path(repo)
         self.churn = churn
         self.human_risks = human_risks
@@ -126,7 +130,7 @@ class RiskModel:
             kind: self._population(
                 [v for k, v in churn[kind].items() if not _is_test_path(k)]
             )
-            for kind in ("files", "funcs")
+            for kind in ("files", "funcs", "classes")
         }
         self._test_texts = [
             p.read_text(errors="replace")
@@ -151,20 +155,21 @@ class RiskModel:
             complexity = 1 - mi_visit(source, multi=True) / 100
             complexity_raw = round(mi_visit(source, multi=True), 1)
             size = analyze(source).sloc
-            churn_keys, population = [target.path], "files"
+            churn_key, population = target.path, "files"
         else:
             kind, block = self._locate(source, target)
             members = block.methods if kind == "class" else [block]
             complexity_raw = max((m.complexity for m in members), default=0)
             complexity = min(complexity_raw / MAX_COMPLEXITY, 1.0)
             size = block.endline - block.lineno + 1
-            names = [m.name for m in members] + (
-                [block.name] if kind == "class" else []
-            )
-            churn_keys, population = [f"{target.path}::{n}" for n in names], "funcs"
-            notes.append(self._churn_note(kind, block))
+            churn_key = f"{target.path}::{target.symbol}"
+            population = "classes" if kind == "class" else "funcs"
 
-        components = self._churn_components(churn_keys, population)
+        stats = self.churn[population].get(churn_key)
+        if stats is None:
+            notes.append("No commits to this target are recorded in the churn data.")
+            stats = dict(commits=0, recent=0, fix=0, authors=0)
+        components = self._churn_components(stats, population)
         components["complexity"] = {"value": complexity, "raw": complexity_raw}
         components["size"] = {"value": min(size / MAX_SIZE[kind], 1.0), "raw": size}
         untested = not self._mentioned_in_tests(target)
@@ -199,27 +204,11 @@ class RiskModel:
                 return ("class" if is_class else "function"), b
         raise LookupError(f"{target.path} defines no {target.symbol}")
 
-    @staticmethod
-    def _churn_note(kind: str, block) -> str:
-        if kind == "class":
-            return (
-                f"Churn for class {block.name} is its busiest member's; member names in the "
-                "churn data aren't class-qualified, so same-named defs in the file are merged."
-            )
-        if block.classname:
-            return (
-                f"Churn for {block.name} comes from git hunk headers, which aren't class-qualified: "
-                f"it includes every def named {block.name} in this file."
-            )
-        return "Churn is attributed by git hunk headers to the nearest preceding def."
-
-    def _churn_components(self, keys: list[str], population: str) -> dict:
-        stats = [self.churn[population].get(k) for k in keys]
-        stats = [s for s in stats if s] or [dict(commits=0, recent=0, fix=0, authors=0)]
+    def _churn_components(self, stats: dict, population: str) -> dict:
         raws = {
-            "recent_churn": max(s["recent"] for s in stats),
-            "fix_rate": round(max(_fix_rate(s) for s in stats), 3),
-            "authors": max(s["authors"] for s in stats),
+            "recent_churn": stats["recent"],
+            "fix_rate": round(_fix_rate(stats), 3),
+            "authors": stats["authors"],
         }
         pops = self._populations[population]
         return {

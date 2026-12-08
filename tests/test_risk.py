@@ -59,7 +59,7 @@ def make_repo(root):
 
 
 def model(root, churn=None, risks=()):
-    churn = churn or {"files": {}, "funcs": {}}
+    churn = churn or {"files": {}, "funcs": {}, "classes": {}}
     return RiskModel(root, churn, list(risks))
 
 
@@ -183,9 +183,11 @@ def test_churn_components_rank_against_the_population(tmp_path):
     churn = {
         "files": {"pkg/busy.py": stats(9, 5, 4), "pkg/calm.py": stats(1, 0, 1)},
         "funcs": {
-            "pkg/busy.py::tangled": stats(8, 4, 3),
+            "pkg/busy.py::Widget.tangled": stats(8, 4, 3),
+            "pkg/busy.py::Widget.__init__": stats(6, 0, 1),
             "pkg/busy.py::helper": stats(0, 0, 1),
         },
+        "classes": {"pkg/busy.py::Widget": stats(9, 4, 3)},
     }
     m = model(tmp_path, churn)
     busy = m.score(Target.parse("pkg/busy.py"))["components"]
@@ -193,7 +195,23 @@ def test_churn_components_rank_against_the_population(tmp_path):
     assert busy["recent_churn"]["raw"] == 9
     tangled = m.score(Target.parse("pkg/busy.py::Widget.tangled"))
     assert tangled["components"]["fix_rate"]["raw"] == 0.4
-    assert any("class-qualified" in n for n in tangled["notes"])
+    assert tangled["notes"] == []
+    widget = m.score(Target.parse("pkg/busy.py::Widget"))["components"]
+    assert widget["recent_churn"]["raw"] == 9
+    assert widget["authors"]["raw"] == 3
+
+
+def test_target_with_no_churn_says_so(tmp_path):
+    make_repo(tmp_path)
+    r = model(tmp_path).score(Target.parse("pkg/busy.py::helper"))
+    assert r["components"]["recent_churn"]["raw"] == 0
+    assert any("No commits" in n for n in r["notes"])
+
+
+def test_churn_without_class_table_is_rejected(tmp_path):
+    make_repo(tmp_path)
+    with pytest.raises(ValueError, match="churn.py"):
+        RiskModel(tmp_path, {"files": {}, "funcs": {}}, [])
 
 
 def test_human_risk_raises_the_score(tmp_path):
@@ -277,7 +295,11 @@ def test_churned_file_outscores_quiet_file(mined_repo):
     assert busy["components"]["fix_rate"]["raw"] == pytest.approx(0.8)
     assert busy["score"] > calm["score"]
     tangled = m.score(Target.parse("pkg/busy.py::Widget.tangled"))
-    assert tangled["components"]["recent_churn"]["raw"] == 4
+    assert tangled["components"]["recent_churn"]["raw"] == 5
+    helper = m.score(Target.parse("pkg/busy.py::helper"))
+    assert helper["components"]["recent_churn"]["raw"] == 1
+    widget = m.score(Target.parse("pkg/busy.py::Widget"))
+    assert widget["components"]["recent_churn"]["raw"] == 5
 
 
 def test_cli_scores_targets_as_json(mined_repo, tmp_path):
