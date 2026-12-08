@@ -92,7 +92,12 @@ def test_parse_metric_unrated_with_explanation():
     )
 
 
-@pytest.mark.parametrize("bad", ["6", "-1", "high", "4 - hyphen not em dash", ""])
+@pytest.mark.parametrize("separator", [" — ", " - ", " -- ", " – ", ", "])
+def test_parse_metric_accepts_dash_variants(separator):
+    assert parse_metric(f"2{separator}why") == Metric(2, "why")
+
+
+@pytest.mark.parametrize("bad", ["6", "-1", "high", "4-no spaces", ""])
 def test_parse_metric_rejects_malformed(bad):
     with pytest.raises(ValueError):
         parse_metric(bad)

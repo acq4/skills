@@ -95,7 +95,7 @@ All metrics are supplied by a human. Each is a number from 0 to 5, or `?` if it
 hasn't been rated yet. An unrated metric is not ground truth: don't grade or
 tune against it.
 
-A metric may be followed by ` — ` and an explanation. The explanation says why
+A metric may be followed by ` — ` (or ` - `, or `, `) and an explanation. The explanation says why
 the rating was given, so a grader can give partial credit: for example, to a
 reviewer that proposes the right fix for the wrong reason, or that identifies
 the right problem but proposes a weaker fix.

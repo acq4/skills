@@ -21,7 +21,7 @@ FIELD_RE = re.compile(r"^- \*\*(\w+):\*\*\s*(.*)$")
 SOLUTION_RE = re.compile(r"^  - \*\*(\d+)\.(\d+)\*\* (.+)$")
 SOLUTION_FIELD_RE = re.compile(r"^    - \*\*(\w+):\*\*\s*(.*)$")
 LINK_RE = re.compile(r"\[([^\]]+)\]\(([^)\s]+)\)")
-METRIC_RE = re.compile(r"^(\?|[0-5])(?: — (.+))?$")
+METRIC_RE = re.compile(r"^(\?|[0-5])(?:(?:, | — | – | -- | - )(.+))?$")
 
 SOURCE_OPEN = "<details><summary>Source</summary>"
 DETAILS_OPEN = "    <details><summary>Details</summary>"
