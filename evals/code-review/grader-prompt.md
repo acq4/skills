@@ -21,12 +21,13 @@ Read the dataset JSON and every review file from the paths you are given. A run 
 produce several review files, one per review lens (for example correctness and code
 health). Treat them together as one review: number findings F1, F2, ... across all files,
 and when two files raise the same problem, record it once, using the most complete
-statement of it.
+statement of it. Take `importance`, `difficulty` and `action` from that statement; where
+it leaves one unstated, fill it from the other copy.
 
 **Reference data (the dataset JSON).** A JSON list of concerns about one pull request.
-Each concern has a `problem`, an `importance` and a `difficulty`, and a list of `solutions`, each with a
-`quality` and an optional `effort` (when absent, the solution's effort is the concern's
-difficulty). Every metric is `{score, explanation}`, with `score` from 0 to 5 or `null`.
+Each concern has a `problem`, an `importance` and a `difficulty`, and a list of
+`solutions`, each with a `quality` and an optional `effort` (when absent, the solution's
+effort is the concern's difficulty). Every metric is `{score, explanation}`, with `score` from 0 to 5 or `null`.
 
 - `score: null` means unrated. An unrated metric is not ground truth: never credit or
   discount a match because of it.
@@ -85,14 +86,20 @@ unstated.
 
 Copy `importance`, `difficulty` and `effort` only as integers 0-5 that the review gave
 explicitly. Map words (such as "high" or "minor") to numbers only if the review itself
-defines the mapping; otherwise use `null`. Never estimate them yourself.
+defines the mapping; otherwise use `null`. A number that is not a single integer from 0
+to 5 (a range like "3-4", or another scale like 1-10) also becomes `null`; do not round
+it. Never estimate them yourself. Map an action only when the review clearly states one:
+"must fix" or "blocking" mean `fix`, "defer" or "follow-up issue" mean `log_friction`;
+otherwise use `null`.
 
 ## Step 2: Match findings to concerns
 
 Match on substance, not wording: the same defect at the same place, or the same cause
 explained differently.
 
-- A finding that names several reference concerns matches each of them.
+- A finding that names several reference concerns matches each of them. List the
+  best-matching concern first: the scorer calibrates the finding's importance and
+  difficulty against the first one only.
 - Several findings that match one concern each get that match recorded; the scorer uses
   the best.
 - Give each match a `credit`: `1` for the concern as stated, `0.5` for the right place
@@ -100,13 +107,15 @@ explained differently.
   is one). Anything weaker is not a match.
 - For each solution the reviewer proposed, find the reference solution it corresponds
   to, if any, with the same `1` / `0.5` credit rule. Set its `matches` to that solution's
-  id (for example `"17.1"`), or `null`.
+  id (for example `"17.1"`), or `null`. A solution may match `N.M` only when the
+  finding's `matches` include concern N; the scorer credits a solution only under a
+  concern its finding matched.
 - A finding that matches nothing has an empty `matches` list.
 
 ## Output
 
 Write one JSON object to the output path with the Write tool, and nothing else in the
-file. Do not compute scores. Every finding has all of the fields below.
+file. A review with no findings gets `{"findings": []}`. Do not compute scores. Every finding has all of the fields below.
 
 ```json
 {
