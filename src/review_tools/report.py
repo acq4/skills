@@ -43,7 +43,7 @@ def key_usage(key: str, usage_by_label: dict[str, dict]) -> dict:
 
 
 def config_ok(key: str, usage: dict) -> str:
-    if not usage:
+    if not usage or not usage["models"] or not usage["efforts"]:
         return "?"
     model, effort = key.split("-")[:2]
     ok = all(model in m for m in usage["models"]) and all(
@@ -92,7 +92,7 @@ def summary_table(report: dict[str, dict]) -> str:
             s["calibration"]["importance"]["mae"],
             s["n_findings"],
             u.get("output"),
-            u and u["input"] + u["cache_creation"] + u["cache_read"],
+            u and u["input"] + u["cache_creation"] + u["cache_read"] or None,
             config_ok(key, u),
         ]
         lines.append("| " + " | ".join(_fmt(c) for c in cells) + " |")
@@ -110,7 +110,7 @@ def main(argv: list[str] | None = None) -> int:
             dataset = parse_dataset(fh.read())
         usage = run_usage(args.transcripts) if args.transcripts else {}
         report = build_report(args.run_dir, dataset, usage)
-    except (OSError, ValueError) as exc:
+    except (OSError, ValueError, KeyError, TypeError) as exc:
         print(f"error: {exc}", file=sys.stderr)
         return 1
     run_dir = pathlib.Path(args.run_dir)

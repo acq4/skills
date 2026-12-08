@@ -6,7 +6,7 @@ import subprocess
 import sys
 
 from review_tools.dataset import parse_dataset
-from review_tools.report import build_report
+from review_tools.report import build_report, config_ok, main, summary_table
 
 REPO = pathlib.Path(__file__).resolve().parent.parent
 PR652 = REPO / "data/code-review/pr-652-camera-suggestions.md"
@@ -135,3 +135,25 @@ def test_without_usage_shows_unknowns(tmp_path):
     write_run(tmp_path)
     report = build_report(tmp_path, dataset(), {})
     assert report["opus-high-combined-r1"]["usage"] == {}
+
+
+def test_summary_without_usage_renders_dashes(tmp_path):
+    write_run(tmp_path)
+    report = build_report(tmp_path, dataset(), {})
+    for line in summary_table(report).splitlines()[2:]:
+        cells = [c.strip() for c in line.strip("|").split("|")]
+        assert cells[-3:-1] == ["—", "—"]
+        assert cells[-1] == "?"
+
+
+def test_config_ok_unknown_when_models_or_efforts_empty():
+    empty_models = {"models": [], "efforts": ["medium"]}
+    empty_efforts = {"models": ["claude-sonnet-5-5"], "efforts": []}
+    assert config_ok("sonnet-medium-split-r1", empty_models) == "?"
+    assert config_ok("sonnet-medium-split-r1", empty_efforts) == "?"
+
+
+def test_main_reports_malformed_matches_file(tmp_path, capsys):
+    (tmp_path / "bad-key.matches.json").write_text(json.dumps({"findings": [{}]}))
+    assert main([str(tmp_path), str(PR652)]) == 1
+    assert capsys.readouterr().err.startswith("error:")

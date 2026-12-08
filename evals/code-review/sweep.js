@@ -31,13 +31,20 @@ const results = await pipeline(
     return agent(reviewerPrompt(lens, out), {
       label: `review:${it.key}-${lens.replace(/\.md$/, '')}`, phase: 'Review',
       model: it.cfg.model, effort: it.cfg.effort,
-    }).then(() => out)
+    }).then(r => r == null ? null : out)
   })),
   (reviews, it) => {
+    const ok = reviews.filter(Boolean)
+    if (ok.length < it.lenses.length) {
+      throw new Error(`${it.key}: only ${ok.length} of ${it.lenses.length} lens reviews came back`)
+    }
     const out = `${A.runDir}/${it.key}.matches.json`
-    return agent(`Follow the grading instructions in ${A.graderPrompt}.\n\nDataset JSON: ${A.datasetJson}\nReview files (one review, possibly in several parts): ${reviews.filter(Boolean).join(', ')}\nWrite the matches JSON to: ${out}\n\nReply with only that path.`,
+    return agent(`Follow the grading instructions in ${A.graderPrompt}.\n\nDataset JSON: ${A.datasetJson}\nReview files (one review, possibly in several parts): ${ok.join(', ')}\nWrite the matches JSON to: ${out}\n\nReply with only that path.`,
       { label: `grade:${it.key}`, phase: 'Grade', model: 'opus', effort: 'xhigh' })
-      .then(() => ({ key: it.key, reviews: reviews.filter(Boolean), matches: out }))
+      .then(r => {
+        if (r == null) throw new Error(`${it.key}: grader produced no matches file`)
+        return { key: it.key, reviews: ok, matches: out }
+      })
   },
 )
 const missing = items.length - results.filter(Boolean).length
