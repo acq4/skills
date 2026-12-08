@@ -1,0 +1,22 @@
+# Human-written edit risks for acq4, read by `python -m review_tools.risk --human-risks`.
+#
+# Each [[risk]] adds to the computed score of every target it matches, by noisy-or:
+# final = 1 - (1 - computed) * product(1 - score).
+# - target: shell-style glob on the repo-relative path (`*` also crosses `/`), optionally
+#   followed by `::` and a glob on `Name` or `Class.method`. A class pattern also matches
+#   its methods, and a file target picks up every risk inside the file.
+# - score: 0 to 1, how much risk this alone adds.
+# - reason: shown to the agent alongside the score.
+
+[[risk]]
+target = "acq4/devices/Camera/Camera.py::AcquireThread"
+score = 0.5
+reason = "Runs on the Camera thread, one of the two threads most likely to cause problems in acq4."
+
+[[risk]]
+target = "acq4/devices/Camera/Camera.py::FrameProcessingThread"
+score = 0.5
+reason = "Runs on the Camera thread, one of the two threads most likely to cause problems in acq4."
+
+# The GUI thread is the other one, but it isn't tied to particular files; add entries
+# here for modules whose code mostly runs on it.

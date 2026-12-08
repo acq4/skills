@@ -16,6 +16,27 @@ cp -R skills/code-review .agent/skills/
 Claude Code discovers project skills under `.claude/skills/`; OMP discovers
 project skills under `.agent/skills/`.
 
+## Tools
+
+Python tools live in `src/review_tools/` (Python 3.11+, depends on `radon`; tests run
+with `python -m pytest`).
+
+- **Data parser:** `python -m review_tools.dataset data/code-review/<pr>.md` prints an
+  evaluation data file as JSON and rejects malformed ratings with their line number.
+- **Edit-risk lookup:** scores a file, class or function from 0 (safe) to 1 (risky), from
+  git churn, radon complexity, size, whether tests mention it, and human-written risks.
+  First mine the target repo's history with the edit-risk map's `churn.py` (see
+  [the map](data/code-review/acq4-edit-risk-map.md)), then:
+
+  ```sh
+  python -m review_tools.risk --repo ../acq4 --churn <work>/churn.json \
+    --human-risks data/code-review/acq4-human-risks.toml \
+    acq4/devices/Camera/Camera.py::CameraTaskResult
+  ```
+
+- **Grader prompt:** [evals/code-review/grader-prompt.md](evals/code-review/grader-prompt.md)
+  scores one review run against an evaluation data file.
+
 ## Code review evaluation data
 
 `data/code-review/` holds train/test data for evaluating code review
