@@ -1,5 +1,11 @@
 # Code-health lens
 
-1. Before reading the change closely, sketch (for yourself, not the report) the simplest change that would meet the stated intent, given the code around it. Note what it would need that the codebase doesn't offer yet.
-2. Compare the actual change with your sketch. Every piece it has that the sketch doesn't, and every piece of existing code it works around, is a candidate finding.
-3. For each candidate, decide whether the difference earns its cost. Report the ones that don't, and the places where the surrounding code made the simple version impossible.
+Judge whether the change leaves the code easier or harder to work in; assume it works. Read the surrounding code, not just the diff, so you can tell whether the change follows the existing structure or fights it. Look for:
+
+- **Simplicity:** a simpler way to the same result; abstractions, flags or defensive checks that the problem doesn't need.
+- **Duplication:** logic that repeats code nearby or elsewhere, or that keeps two copies of one fact in step by hand.
+- **Architecture:** responsibilities in the wrong place, reaching around an interface, coupling between parts that were independent, and synchronisation or other machinery the change adds or has to work around.
+- **Premises:** the requirement or contract that forces the most complexity into the change. Who relies on it, and what would the code look like without it? The fix may lie outside the diff.
+- **Maintainability:** misleading names, comments that restate code or claim things that aren't checked, dead code.
+
+For each finding, say what it makes harder and for whom.

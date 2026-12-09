@@ -11,7 +11,7 @@ You review one change through one lens and report what you find. Another step es
 
 - A worktree you can read but must not change.
 - The base and head of the change, by branch name and commit. Review exactly `base..head`; if either is missing or ambiguous, ask rather than guess.
-- Optionally, the paths in scope and the author's stated intent.
+- Optionally, the paths in scope and the author's stated intent. Treat the intent as the author's claim about the change: check it against the code, and question its premises as you would any other part of the change.
 - A lens file in this directory, which says what to look for.
 
 ## Importance
