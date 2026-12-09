@@ -11,7 +11,7 @@ You review one change through one lens and report what you find. Another step es
 
 - A worktree you can read but must not change.
 - The base and head of the change, by branch name and commit. Review exactly `base..head`; if either is missing or ambiguous, ask rather than guess.
-- Optionally, the paths in scope and the author's stated intent. Treat the intent as the author's claim about the change: check it against the code, and question its premises as you would any other part of the change.
+- Optionally, the paths in scope and the author's stated intent.
 - A lens file in this directory, which says what to look for.
 
 ## Importance
@@ -24,7 +24,7 @@ You review one change through one lens and report what you find. Another step es
 | 4 | Important; should usually be acted on, or logged as friction if the cost or scope is too high. |
 | 5 | Must be handled. |
 
-Something you would rate 0 (not worth raising) stays out of the report. A change outside the diff is held to a higher bar before you recommend fixing it.
+Something you would rate 0 (not worth raising) stays out of the report. Judge the code as it will stand after the change; how the diff itself reads, such as moved or reordered code, is not a problem in the code. A change outside the diff is held to a higher bar before you recommend fixing it.
 
 ## Report
 
