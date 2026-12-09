@@ -21,7 +21,7 @@ evals/code-review/make-fixture.sh <acq4-checkout> <out-dir>
 
 It fetches the PR head from `origin`, uses `gh` for the stated intent, and prints the path of `fixture.json`.
 
-Run a sweep by passing `sweep.js` inline to the Workflow tool. It reads `args.fixture` (the parsed `fixture.json`), `args.configs` (`[{model, effort}, ...]`), `args.variants` (`{variantName: [lens files]}`), `args.reps`, `args.runDir`, `args.skillDir`, `args.graderPrompt` and `args.datasetJson` (output of `python -m review_tools.dataset`). Reviewers get a snapshot of the skill copied into the run directory as `skill/`, so edits to the skills mid-run do not leak in. Each review is graded into `<key>.matches.json`.
+Run a sweep by passing `sweep.js` inline to the Workflow tool. It reads `args.fixture` (the parsed `fixture.json`), `args.configs` (`[{model, effort}, ...]`), `args.variants` (`{variantName: [lens files]}`), `args.reps`, `args.runDir`, `args.skillDir`, `args.graderPrompt` and `args.datasetJson` (path to a file holding the output of `python -m review_tools.dataset`). `sweep.js` does not snapshot the skill: copy `skills/reviewing-code` into the run directory as `skill/` and point `args.skillDir` at it, so edits to the skills mid-run do not leak in. Each review is graded into `<key>.matches.json`.
 
 Score a run:
 
@@ -31,7 +31,7 @@ PYTHONPATH=src python -m review_tools.report RUN_DIR data/code-review/pr-652-cam
 
 This writes `scores.json` and `summary.md` into the run directory.
 
-The estimator eval is `estimate.js`, also run through the Workflow tool. It reads `args.skillFile`, `args.findings` (from `python -m review_tools.estimates findings DATA.md`), `args.worktree`, `args.riskCommand`, `args.churn`, `args.humanRisks`, `args.configs` and `args.runDir`. Score one config's output with `python -m review_tools.estimates score DATA.md ESTIMATES.json`.
+The estimator eval is `estimate.js`, also run through the Workflow tool. It reads `args.skillFile`, `args.findings` (path to a file holding the output of `python -m review_tools.estimates findings DATA.md`, which writes to stdout, so redirect it to a file), `args.worktree`, `args.riskCommand`, `args.churn`, `args.humanRisks`, `args.configs` and `args.runDir`. Score one config's output with `python -m review_tools.estimates score DATA.md ESTIMATES.json`.
 
 ## Iterations
 
@@ -53,13 +53,13 @@ What we learned:
 - Health sub-passes raised recall the most (0.37 to 0.59), and almost none of the extra findings were noise.
 - Designing from the stated intent hurt: the sketch inherits the intent's premises.
 - Splitting correctness into bugs, tests and performance added a little more recall and covered the test-gap and hot-path concerns, at about 45% more output tokens.
-- opus-xhigh never paid for itself: 3-5x the tokens of sonnet-high for equal or lower recall.
+- opus-xhigh never paid for itself: it used the most tokens (3-5x sonnet-high) and scored lower recall than sonnet-high in every comparison except the iteration 6 full-split, where it scored 0.72 against 0.68.
 
 The estimator run (`runs/2026-12-08-estimator/notes.md`): every config underestimates, sonnet is the most accurate and cheapest, and the risk lookup was barely used.
 
 ## Model/effort lines
 
-Final sweep, full-split, mean of 2 reps. D1-D4 are recall over concerns rated Importance 3 or more at that Difficulty; no such concern has Difficulty 0 or 5.
+Final sweep, full-split, mean of 2 reps. D1-D4 are Importance-weighted recall over concerns rated Importance 3 or more at that Difficulty, taken from `weighted_recall_by_difficulty` in each run's `scores.json`; no such concern has Difficulty 0 or 5.
 
 | config | output tok / review | recall | D1 | D2 | D3 | D4 | Importance-5 misses (2 reps) | zero-rated concerns hit (2 reps) |
 |---|---|---|---|---|---|---|---|---|

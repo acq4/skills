@@ -1,6 +1,6 @@
 ---
 name: reviewing-code
-description: Use when asked to review a code change (a branch, a commit range or a pull request) from one angle, such as correctness or code health, and report findings rated by how much they matter.
+description: Use when you are a reviewer subagent dispatched by the code-review skill to review a change through one lens and report findings rated by how much they matter; a plain request to review a pull request or branch belongs to code-review.
 ---
 
 # Reviewing code

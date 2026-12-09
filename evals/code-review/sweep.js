@@ -1,3 +1,4 @@
+// Workflow script: runs reviewing-code across configs and lens variants, then grades each review.
 export const meta = {
   name: 'code-review-sweep',
   description: 'Run reviewing-code across model/effort configs and lens variants, then grade each review against the PR 652 concerns',
@@ -12,7 +13,7 @@ for (const cfg of A.configs)
     for (let rep = 1; rep <= (A.reps || 1); rep++)
       items.push({ cfg, variant, lenses, rep, key: `${cfg.model}-${cfg.effort}-${variant}-r${rep}` })
 
-const reviewerPrompt = (lens, out) => `Use the code-review skill files in ${A.skillDir}: read SKILL.md, then the lens file ${lens}, and follow them.
+const reviewerPrompt = (lens, out) => `Use the reviewing-code skill files in ${A.skillDir}: read SKILL.md, then the lens file ${lens}, and follow them.
 
 Inputs:
 - Worktree (read-only; do not edit, commit or check out anything in it): ${fx.worktree}

@@ -1,3 +1,4 @@
+// Workflow script: runs estimating-review-effort across configs on findings built from the dataset.
 export const meta = {
   name: 'estimator-eval',
   description: 'Run estimating-review-effort across model/effort configs on findings built from the PR 652 concerns',

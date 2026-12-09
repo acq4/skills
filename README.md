@@ -19,6 +19,10 @@ cp -R skills/code-review skills/reviewing-code skills/estimating-review-effort .
 Claude Code discovers project skills under `.claude/skills/`; OMP discovers
 project skills under `.agent/skills/`.
 
+The estimator's optional risk lookup needs the `review-risk` command: install this
+repository's package (`uv tool install .`, or `uv pip install -e .` in an environment).
+It scores Python code.
+
 ## Tools
 
 Python tools live in `src/review_tools/` (Python 3.11+, depends on `radon`; tests run
@@ -38,7 +42,18 @@ with `python -m pytest`).
   ```
 
 - **Grader prompt:** [evals/code-review/grader-prompt.md](evals/code-review/grader-prompt.md)
-  scores one review run against an evaluation data file.
+  matches a review's findings to the concerns in an evaluation data file.
+- **Score:** `python -m review_tools.score DATA.md MATCHES.json` computes recall, noise and
+  calibration metrics from the grader's matches.
+- **Report:** `python -m review_tools.report RUN_DIR DATA.md` scores every review in a sweep
+  run directory into `scores.json` and `summary.md`.
+- **Cost:** `review_tools.cost` totals token usage per review from session transcripts; the
+  report uses it.
+- **Estimates:** `python -m review_tools.estimates findings DATA.md` renders the concerns as
+  findings, and `... score DATA.md ESTIMATES.json` scores an estimator's Difficulty and Effort.
+
+The evaluation harness and its results are described in
+[evals/code-review/README.md](evals/code-review/README.md).
 
 ## Code review evaluation data
 

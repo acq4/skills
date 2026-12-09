@@ -22,8 +22,8 @@ Give each finding a Difficulty, and a solution an Effort when it differs from th
 
 ## Risk lookup
 
-If you have the churn data for the repository, score each location with
-`python -m review_tools.risk --repo <worktree> --churn <churn.json> [--human-risks <file>] <path>::<Name>`.
+If you were given churn data for the repository and the `review-risk` command is available, score each location with
+`review-risk --repo <worktree> --churn <churn.json> [--human-risks <file>] <path>::<Name>`.
 A high risk score means edits there tend to go wrong; let it raise your estimate, and say so in the reason.
 
 ## Output

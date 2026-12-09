@@ -108,8 +108,8 @@ explained differently.
 - For each solution the reviewer proposed, find the reference solution it corresponds
   to, if any, with the same `1` / `0.5` credit rule. Set its `matches` to that solution's
   id (for example `"17.1"`), or `null`. A solution may match `N.M` only when the
-  finding's `matches` include concern N; the scorer credits a solution only under a
-  concern its finding matched.
+  finding's `matches` include concern N; the scorer ignores solutions under concerns
+  that no finding matched.
 - A finding that matches nothing has an empty `matches` list.
 
 ## Output

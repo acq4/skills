@@ -24,6 +24,8 @@ Fetch the head (`git fetch origin pull/<number>/head` and the base branch). Use 
 
 Otherwise the caller gives base and head. Resolve both to commits with `git rev-parse`. If either is missing or ambiguous, ask; don't guess a base from the current branch.
 
+Whichever worktree the reviewers use (the caller's or one you make in step 2), the base commit must be reachable in it. For a pull request, the fetch above ensures this. Otherwise check with `git rev-parse --verify <base>^{commit}` in that worktree and ask the caller if it fails.
+
 ## 2. Get a worktree (only if you don't have one)
 
 If the caller already has a worktree at the head commit, use it. Otherwise make a throwaway one:
@@ -33,8 +35,6 @@ git worktree add --detach /tmp/review-wt-<random> <head-sha>
 ```
 
 Reviewers only read it. Remove a worktree you created (`git worktree remove --force <path>`) at the end, even if a reviewer or the estimator failed. Never remove one the caller supplied.
-
-The worktree is checked out at head, and the base commit must be reachable in it. For a pull request, the fetch in step 1 ensures this. Otherwise check with `git rev-parse --verify <base>^{commit}` and ask the caller if it fails.
 
 ## 3. Send out the reviewers
 
@@ -61,7 +61,7 @@ Choose each reviewer's model and effort from the table below. If the caller give
 | 4 | sonnet | high |
 | 5 | sonnet | high |
 
-Every row is sonnet at high effort because no cheaper configuration caught every Importance-5 concern in the evaluation, which covered a single pull request. `evals/code-review/README.md` has the evidence.
+Every row is sonnet at high effort because no cheaper configuration caught every Importance-5 concern in the evaluation, which covered a single pull request. `evals/code-review/README.md`, in the skills repository that ships these skills, has the evidence.
 
 Tell each reviewer:
 
@@ -81,7 +81,7 @@ Renumber the merged findings F1, F2, … in order of Importance, and their solut
 
 ## 5. Estimate
 
-Run one `estimating-review-effort` subagent on `sonnet` at `medium` effort. Give it the skill's directory path, the merged findings, and the worktree path. If the caller has churn data for the repository, pass the churn file and any human-written risks file too, so it can use the risk lookup.
+Run one `estimating-review-effort` subagent on `sonnet` at `medium` effort. Give it the skill's directory path, the merged findings, and the worktree path. If the caller has churn data for the repository, pass the churn file and any human-written risks file too, and tell it whether the `review-risk` command is available, so it can use the risk lookup.
 
 ## 6. Report
 
