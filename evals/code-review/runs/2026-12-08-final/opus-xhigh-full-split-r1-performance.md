@@ -1,0 +1,30 @@
+# Performance review: acq4/devices/Camera/Camera.py
+
+Range reviewed: `175c16bf4865ef90eb7ad8f97aedd5739e20091d..8fe76c61063b6a874f7cd31ecf585bdf91723002`, limited to `acq4/devices/Camera/Camera.py`. The worktree's local `mini-rig` branch points at `0aac326b2`, not the stated base. I used the explicit base commit, which is both the merge base and the head merge's second parent, so the range is clear.
+
+Sizes and rates assumed, taken from the stated intent and the code: partials every 10 to 50 ms (one emission per DAQ chunk per board) over runs of about 10 s, so 200 to 1000 partials. Cameras run at 10 to 1000 fps, so up to about 10k frames, with frames of a few hundred KB (for example 512x512 uint16 = 512 KB). The exposure channel is sampled at 10 to 100 kHz.
+
+The per-partial work on the DAQ reader thread is cheap. `_ExposureEdges.update` scans only newly settled exposure samples, and `completePulses()` is a bisect. `DAQGenericTask.partialResult()` returns the same `TaskResultArray` every time, and `MetaArray.asarray()` returns the underlying array without copying. `_updatePartial` clears caches only when frames are added. The remaining per-partial costs are two list copies of frame references (`peekAtResult()` and `arrived[:n]`). At 10k frames and 100 Hz partials that is about 1% of a core, so it is not reported. The two findings below are about latency and about a cost that a future consumer would trigger.
+
+### F1. Frame collection polls every 100 ms, so camera partials lag frames by up to 100 ms more than the declared SettleSpec says
+
+- **Where:** acq4/devices/Camera/Camera.py:810–812, 818–828 (in the diff); 1333–1369 (`FrameAcquisitionFuture._monitorAcquisition` `sleep(0.1)` at 1355, and `peekAtResult` at 1368; outside the diff)
+- **Scope:** in-diff (relies on outside-diff behaviour)
+- **Problem:** `partialResult()` sees only the frames that `FrameAcquisitionFuture` has moved from its queue into `_frames`, through `peekAtResult()`. The monitor thread empties the queue and then calls `sleep(0.1)` whenever the queue is empty, so at any frame rate faster than 10 fps, frames reach `_frames` in batches about every 100 ms (`gentletask.sleep` is `time.sleep` outside a task). With 50 ms updates, the camera dock's "newest settled frame" and any `newPartialFrame` consumer therefore see frames that are 0 to 150 ms old instead of at most 50 ms old. Yet `settleSpecs()` declares the 'frames' delay as `0.0` ("camera timestamps"), or as the exposure channel's delay, which is one downsample bin (`settleDepth / rate`, effectively 0). `SettleSpec.delay` is documented as the seconds behind the acquisition edge at which values become final, and TaskRunner's report prints `updateInterval + delay` as the "expected lag". For the camera that understates the real lag by up to 100 ms, which at 50 ms updates triples the worst case. This happens for every non-fixed-count camera task with live updates on. Real-hardware camera runs are listed as not verified, so the rig tests could not have shown it.
+- **Importance:** 3: for the camera, the feature's latency is several times the declared value, and the lag API and report state it wrongly. Frames are delayed, not lost.
+- **Action:** fix
+- **Solutions:**
+  - **F1.1** Include the collection poll in the 'frames' SettleSpec (add 0.1 s, with a reason such as "frame collection polls every 100 ms") so the API and report are truthful. This is in the diff and trivial.
+  - **F1.2** Shorten the monitor's idle poll (for example to 10 ms) so frames reach `peekAtResult()` promptly. The cost is about 100 idle wakeups per second per acquisition, which is negligible. It is outside the diff and affects every `acquireFrames()` user, though only by lowering their latency.
+  - **F1.3** Have `peekAtResult()` also include frames still in the queue, read under `_collect_lock` the way `_resolveOnStop` drains it. Only do this while no `stopWhen` condition is set: frames taken that way would skip the monitor's per-frame stop check, and the reader thread can still call `partialResult()` after `CameraTask.stop()` has set that condition.
+
+### F2. `asArray()`/`asMetaArray()` on a live partial result rebuild the whole frame stack after every partial that adds frames
+
+- **Where:** acq4/devices/Camera/Camera.py:933–946 (`_updatePartial` → `_clearCaches`), 979–1003 (`asArray`/`asMetaArray`), 1009–1013 (`frameTimes`); acq4/modules/TaskRunner/analysisModules/AnalysisModule.py:24–30 (the `newPartialFrame` contract)
+- **Scope:** in-diff
+- **Problem:** Each partial that adds frames clears `_arr`, `_marr` and `_frameTimes`. A consumer that calls `asArray()` or `asMetaArray()` on each partial result then pays for a full `np.concatenate` of every settled frame, plus a full rescan of the exposure trace in `frameTimes()`, every time. The total copying grows quadratically with run length. For example, 512x512 uint16 frames at 100 fps for 10 s with 50 ms partials end in a 500 MB stack. Rebuilding it on every partial copies about 200 × 250 MB ≈ 50 GB over the run and keeps a transient duplicate stack alive. While the rebuild holds `result.lock`, `_updatePartial`'s `tryLock` fails, so updates are silently skipped. No in-tree consumer does this today: the camera dock reads only `frames()[-1]`, and `newPartialFrame` defaults to a no-op. But `newPartialFrame`'s docstring offers "the live object the final frame will carry" to analysis modules, and `asMetaArray()` is how existing camera consumers read results (Scanner `DeviceGui`, camera dock `handleResult`).
+- **Importance:** 2: a latent quadratic cost that no current caller triggers. It is worth a one-line warning, but not an incremental stack.
+- **Action:** fix
+- **Solutions:**
+  - **F2.1** Say in the `CameraTaskResult` docstring (or in the `newPartialFrame` docstring) that `asArray()`/`asMetaArray()`/`frameTimes()` recompute over every frame whenever settled frames grow, so per-partial consumers should use `frames()`.
+  - **F2.2** If a per-partial array is ever needed, grow `_arr` incrementally (a preallocated buffer that is extended by doubling, filled with only the new frames) instead of clearing it.
