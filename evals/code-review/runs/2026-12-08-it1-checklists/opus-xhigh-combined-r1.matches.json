@@ -1,0 +1,145 @@
+{
+  "findings": [
+    {
+      "id": "F1",
+      "location": "acq4/devices/Camera/Camera.py:775-785; test_camera_partial_results.py:310",
+      "problem": "When final frames don't extend the partial's frames, getResult() logs a warning and returns a new CameraTaskResult instead of logging and raising like ResultAccumulator._fail; the branch is unreachable with the append-only future and only a test reaches it.",
+      "importance": 3,
+      "difficulty": null,
+      "action": "fix",
+      "solutions": [
+        {"summary": "Log an error and raise RuntimeError as ResultAccumulator._fail does; change the test to expect the raise.", "effort": null, "matches": "1.1", "credit": 1},
+        {"summary": "Remove the prefix check and fallback entirely and comment that the future's frame list is append-only.", "effort": null, "matches": "1.2", "credit": 1}
+      ],
+      "matches": [
+        {"concern": 1, "credit": 1, "note": ""}
+      ]
+    },
+    {
+      "id": "F2",
+      "location": "acq4/devices/Camera/Camera.py:831-837, 839-850, 865-903, 1028-1048, 1057-1065",
+      "problem": "_preciseTimingApplies() and _ExposureEdges re-derive frameTimes()'s trigger-mode, exposure-column and on-edge rules by hand with no back-link, so a change to frameTimes() would silently break 'settled means final', and nothing (no runtime check, only a TriggerStart-mode test) would catch it.",
+      "importance": 3,
+      "difficulty": null,
+      "action": "fix",
+      "solutions": [
+        {"summary": "Have frameTimes() take its on-edges from _ExposureEdges run over the whole row, so the edge rule has one home.", "effort": null, "matches": "17.1", "credit": 1},
+        {"summary": "Add a shared _cameraTriggered(camCmd) predicate used by both _preciseTimingApplies() and frameTimes().", "effort": null, "matches": "25.1", "credit": 1},
+        {"summary": "In getResult(), keep the partial's settled frame times and log and raise if final frameTimes() changes them, like the DAQ _sameValues check.", "effort": null, "matches": null},
+        {"summary": "Extend test_partial_frame_times_are_final_times to triggerProtocol and Normal modes.", "effort": null, "matches": "24.1", "credit": 0.5}
+      ],
+      "matches": [
+        {"concern": 17, "credit": 1, "note": "Names _ExposureEdges as a hand copy of frameTimes()'s edge rule whose drift would silently break 'settled means final'; the off-edge disagreement itself is raised in F3."},
+        {"concern": 25, "credit": 1, "note": "_preciseTimingApplies() re-derives frameTimes()'s Normal/triggerProtocol branch with nothing linking them."},
+        {"concern": 26, "credit": 0.5, "note": "Mentions that _preciseTimingApplies() re-derives frameTimes()'s exposure-column test, but not that the two checks key on different things (bufferedChannels vs hasColumn)."},
+        {"concern": 24, "credit": 0.5, "note": "Same gap (the only partial-vs-final frame-time test is too narrow), but for a different reason: untested trigger modes rather than the DAQ time axis being rebuilt at finish."}
+      ]
+    },
+    {
+      "id": "F3",
+      "location": "acq4/devices/Camera/Camera.py:866-871, 878-879, 895-897, 901-903, 3; compare 1048",
+      "problem": "_ExposureEdges' docstring misstates frameTimes()'s off-edge rule (frameTimes uses exd < 0.5, which matches every non-rising sample and feeds only unused txLen/expLen), and waiting for the falling edge (_lastOff, bisect, completePulses) delays settlement without making any frame time more final, since frame i's time is onTimes[i].",
+      "importance": 2,
+      "difficulty": null,
+      "action": "fix",
+      "solutions": [
+        {"summary": "Settle on rising edges, min(nArrived, len(onEdges)); drop _lastOff, completePulses() and bisect, reword the docstring, update the straddling-pulse test.", "effort": null, "matches": "19.1", "credit": 1},
+        {"summary": "If waiting for the whole pulse is intended, keep it but have the docstring say why and drop the claim that it mirrors frameTimes().", "effort": null, "matches": "17.2", "credit": 1}
+      ],
+      "matches": [
+        {"concern": 19, "credit": 1, "note": ""},
+        {"concern": 20, "credit": 1, "note": "States that frameTimes()'s exd < 0.5 matches every non-rising sample and feeds only the unused txLen/expLen."},
+        {"concern": 17, "credit": 0.5, "note": "Raises the docstring's false claim that _ExposureEdges uses frameTimes()'s edge rule (the disagreement), not the hazard of a duplicated rule."},
+        {"concern": 18, "credit": 0.5, "note": "Points at the same _ExposureEdges state (_lastOff, bisect) as unneeded, but because the off-edge wait is unnecessary, not because the incremental machinery is too complex to check."}
+      ]
+    },
+    {
+      "id": "F4",
+      "location": "acq4/devices/Camera/Camera.py:809-811, 821-822",
+      "problem": "settleSpecs() detects fixed-frame-count mode via self.fixedFrameCount while partialResult() duck-types the future's peekAtResult attribute; they agree only by accident of which future start() uses.",
+      "importance": 2,
+      "difficulty": null,
+      "action": "fix",
+      "solutions": [
+        {"summary": "Use arrived = self._future.peekAtResult() if self.fixedFrameCount is None else [] and drop the getattr duck-typing.", "effort": null, "matches": "29.1", "credit": 1}
+      ],
+      "matches": [
+        {"concern": 29, "credit": 1, "note": ""}
+      ]
+    },
+    {
+      "id": "F5",
+      "location": "acq4/devices/Camera/Camera.py:1051-1055, 1073-1077; test_camera_partial_results.py:24-28; test_camera_task_mock.py:45-48",
+      "problem": "frameTimes() on an early one-frame partial emits numpy RuntimeWarnings (empty-slice mean in unused expLen, 0/0 in framePeriod), and the tests hide them with module-wide RuntimeWarning suppression.",
+      "importance": 2,
+      "difficulty": null,
+      "action": "fix",
+      "solutions": [
+        {"summary": "Delete the unused txLen/expLen lines.", "effort": null, "matches": "20.1", "credit": 1},
+        {"summary": "Compute the camera-time framePeriod only when len(times) > 1.", "effort": null, "matches": "23.1", "credit": 0.5},
+        {"summary": "Narrow or remove the tests' RuntimeWarning filters.", "effort": null, "matches": null}
+      ],
+      "matches": [
+        {"concern": 23, "credit": 1, "note": ""},
+        {"concern": 20, "credit": 0.5, "note": "Notes txLen/expLen are dead code producing warnings, but not the buggy exd < 0.5 off-edge rule feeding them."}
+      ]
+    },
+    {
+      "id": "F6",
+      "location": "acq4/devices/Camera/Camera.py:629-632, 646-717",
+      "problem": "CameraTask.configure() doesn't reset resultObj, _resultComplete and _exposureEdges, so re-executing the task would return the first run's completed result and skip the camera restart; latent since no caller re-executes.",
+      "importance": 2,
+      "difficulty": null,
+      "action": "fix",
+      "solutions": [
+        {"summary": "Reset resultObj, _resultComplete and _exposureEdges at the start of configure().", "effort": null, "matches": "6.1", "credit": 1}
+      ],
+      "matches": [
+        {"concern": 6, "credit": 1, "note": ""}
+      ]
+    },
+    {
+      "id": "F7",
+      "location": "acq4/devices/Camera/Camera.py:766-790",
+      "problem": "CameraTask.getResult() calls DAQGenericTask.getResult() first without try/finally, so when the PR's deliberate DAQ raise paths fire the future isn't stopped and the camera stop/restart block is skipped.",
+      "importance": 2,
+      "difficulty": null,
+      "action": "ignore",
+      "solutions": [
+        {"summary": "If getResult() is touched again, wrap DAQ and frame collection in try/finally so the restore block always runs.", "effort": null, "matches": "31.1", "credit": 0.5}
+      ],
+      "matches": [
+        {"concern": 31, "credit": 1, "note": "Solution credited 0.5: same try/finally fix but deferred and without the test 31.1 asks for."}
+      ]
+    },
+    {
+      "id": "F8",
+      "location": "acq4/devices/Camera/Camera.py:933-947, 979-1002",
+      "problem": "_updatePartial() clears all caches whenever a frame settles, so a consumer calling asArray()/asMetaArray() on each partial re-concatenates every frame, quadratic over a run.",
+      "importance": 2,
+      "difficulty": null,
+      "action": "ignore",
+      "solutions": [
+        {"summary": "Document that asArray()/asMetaArray() copy all settled frames and point mid-run readers at frames().", "effort": null, "matches": "33.2", "credit": 1},
+        {"summary": "If such a consumer appears, append newly settled frames to the cached array instead of discarding it.", "effort": null, "matches": "33.1", "credit": 1}
+      ],
+      "matches": [
+        {"concern": 33, "credit": 1, "note": ""}
+      ]
+    },
+    {
+      "id": "F9",
+      "location": "acq4/devices/Camera/Camera.py:967-977",
+      "problem": "validFrames in info() always equals the number of frames, duplicating the stored array's first dimension in every file's metadata.",
+      "importance": 1,
+      "difficulty": null,
+      "action": "ignore",
+      "solutions": [
+        {"summary": "Leave it, or document it as an alias of the frame count.", "effort": null, "matches": null}
+      ],
+      "matches": [
+        {"concern": 11, "credit": 1, "note": ""}
+      ]
+    }
+  ]
+}

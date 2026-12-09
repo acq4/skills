@@ -1,0 +1,123 @@
+{
+  "findings": [
+    {
+      "id": "F1",
+      "location": "acq4/devices/Camera/Camera.py:831-837, 1057-1065, 839-850, 818-829",
+      "problem": "_preciseTimingApplies() restates the precise-timing/trigger-mode condition from _computeFrameTimes() by hand, so a change to one silently makes settled frame times diverge from final ones.",
+      "importance": 3,
+      "difficulty": null,
+      "action": "fix",
+      "solutions": [
+        {"summary": "Move the predicate into one function and call it from both _computeFrameTimes and _preciseTimingApplies.", "effort": null, "matches": "25.1", "credit": 1},
+        {"summary": "Add a test that varies triggerMode/triggerProtocol and asserts _preciseTimingApplies() agrees with frameTimes()' precise flag.", "effort": null, "matches": null}
+      ],
+      "matches": [
+        {"concern": 25, "credit": 1, "note": ""}
+      ]
+    },
+    {
+      "id": "F2",
+      "location": "acq4/devices/Camera/Camera.py:865-903, 1036-1049",
+      "problem": "_ExposureEdges is a second implementation of frameTimes()' edge detection, and its docstring falsely claims it uses frameTimes()' off-edge rule (which is a pre-existing buggy exd < 0.5 feeding unused txLen/expLen).",
+      "importance": 3,
+      "difficulty": null,
+      "action": "fix",
+      "solutions": [
+        {"summary": "Have _computeFrameTimes get its on-edge indices from _ExposureEdges too, leaving one edge rule.", "effort": null, "matches": "17.1", "credit": 0.5},
+        {"summary": "At minimum, fix the docstring to say only the on-edge rule is shared.", "effort": null, "matches": "17.2", "credit": 1}
+      ],
+      "matches": [
+        {"concern": 17, "credit": 1, "note": ""},
+        {"concern": 20, "credit": 1, "note": "Names the pre-existing exd < 0.5 bug and that offTimes only feeds unused txLen/expLen, in passing."}
+      ]
+    },
+    {
+      "id": "F3",
+      "location": "acq4/devices/Camera/Camera.py:818-850, 865-903, 906-911",
+      "problem": "Making frame settlement cover frame times forces frames to wait on exposure data and drives most of the new machinery, though the only partial consumer (the dock) never reads frame times.",
+      "importance": 3,
+      "difficulty": null,
+      "action": "ask_human",
+      "solutions": [
+        {"summary": "Split settlement into 'frames' (settled on arrival) and 'frameTimes' (exposure-gated).", "effort": null, "matches": "22.1", "credit": 0.5},
+        {"summary": "Keep the contract and document in CameraTaskResult that frames are held back for timing finality.", "effort": null, "matches": null}
+      ],
+      "matches": [
+        {"concern": 22, "credit": 1, "note": "Raised as a premise question with ask_human, which the concern's difficulty explanation says is acceptable."}
+      ]
+    },
+    {
+      "id": "F4",
+      "location": "acq4/devices/Camera/Camera.py:775-785, 949-961",
+      "problem": "When final frames don't extend the partial, getResult() warns and returns a new object instead of raising like the DAQ path, and _finish takes the result lock with no timeout so a consumer holding it blocks getResult() indefinitely.",
+      "importance": 3,
+      "difficulty": null,
+      "action": "ask_human",
+      "solutions": [
+        {"summary": "Match the DAQ policy: log and raise RuntimeError when frames are not a prefix.", "effort": null, "matches": "1.1", "credit": 1},
+        {"summary": "Acquire self.lock in _finish with a timeout, as the DAQ path does.", "effort": null, "matches": "14.1", "credit": 1},
+        {"summary": "Since the case cannot occur with the append-only future, drop the branch and its test and call _finish unconditionally.", "effort": null, "matches": "1.2", "credit": 1}
+      ],
+      "matches": [
+        {"concern": 1, "credit": 1, "note": ""},
+        {"concern": 14, "credit": 1, "note": ""}
+      ]
+    },
+    {
+      "id": "F5",
+      "location": "acq4/devices/Camera/Camera.py:1052-1055, 1074-1077",
+      "problem": "Early precise-mode partials with one on-edge make frameTimes() emit RuntimeWarnings from the 0/0 framePeriod and the empty-slice mean in the dead txLen/expLen computations.",
+      "importance": 2,
+      "difficulty": null,
+      "action": "fix",
+      "solutions": [
+        {"summary": "Compute framePeriod only when len(onTimes) < len(times).", "effort": null, "matches": "23.1", "credit": 1},
+        {"summary": "Delete the unused txLen/expLen lines.", "effort": null, "matches": "20.1", "credit": 1}
+      ],
+      "matches": [
+        {"concern": 23, "credit": 1, "note": ""},
+        {"concern": 20, "credit": 1, "note": "Identifies txLen/expLen as dead computations to delete; motivated by warnings rather than the < 0.5 bug."}
+      ]
+    },
+    {
+      "id": "F6",
+      "location": "acq4/devices/Camera/Camera.py:794-798",
+      "problem": "The partialResult() docstring wrongly says there are no partials unless the task records buffered DAQ channels, though Manager.Task emits partials to every device task when any DAQ device delivers a chunk.",
+      "importance": 2,
+      "difficulty": null,
+      "action": "fix",
+      "solutions": [
+        {"summary": "Reword the docstring to say it is called whenever any DAQ device in the task delivers a chunk.", "effort": null, "matches": null}
+      ],
+      "matches": []
+    },
+    {
+      "id": "F7",
+      "location": "acq4/devices/Camera/Camera.py:809-811",
+      "problem": "partialResult() detects fixed-count mode by probing the future for peekAtResult instead of checking self.fixedFrameCount as settleSpecs() does.",
+      "importance": 2,
+      "difficulty": null,
+      "action": "fix",
+      "solutions": [
+        {"summary": "Use arrived = [] if self.fixedFrameCount is not None else self._future.peekAtResult().", "effort": null, "matches": "29.1", "credit": 1}
+      ],
+      "matches": [
+        {"concern": 29, "credit": 1, "note": ""}
+      ]
+    },
+    {
+      "id": "F8",
+      "location": "acq4/devices/Camera/Camera.py:629-632, 646-717",
+      "problem": "CameraTask never resets resultObj, _resultComplete or _exposureEdges in configure(), so a re-executed task returns the first run's result.",
+      "importance": 2,
+      "difficulty": null,
+      "action": "log_friction",
+      "solutions": [
+        {"summary": "Reset resultObj, _resultComplete and _exposureEdges at the top of CameraTask.configure().", "effort": null, "matches": "6.1", "credit": 1}
+      ],
+      "matches": [
+        {"concern": 6, "credit": 1, "note": ""}
+      ]
+    }
+  ]
+}

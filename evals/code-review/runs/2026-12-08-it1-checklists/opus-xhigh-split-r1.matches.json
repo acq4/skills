@@ -1,0 +1,200 @@
+{
+  "findings": [
+    {
+      "id": "F1",
+      "location": "acq4/devices/Camera/tests/test_camera_task_mock.py:65-90; Camera.py:839-850",
+      "problem": "The precise-timing (exposure-gated) partial path is only tested with SyntheticDaq fakes; the mock-rig integration test settles zero frames, so its assertions would pass even if no frame ever settled.",
+      "importance": 3,
+      "difficulty": null,
+      "action": "fix",
+      "solutions": [
+        {"summary": "Give the mock exposure channel a fixed early pulse train, then assert some partial has settled frames and that its settled frame times equal the final ones.", "effort": null, "matches": "24.1", "credit": 1}
+      ],
+      "matches": [
+        {"concern": 24, "credit": 0.5, "note": "Same gap (mock rig settles no frames on the precise path; only SyntheticDaq covers it) but the reason given is row lookup / settlement key / dtype / ordering breakage, not the DAQ time axis being rebuilt at finish."}
+      ]
+    },
+    {
+      "id": "F2",
+      "location": "acq4/devices/Camera/Camera.py:766-790",
+      "problem": "If DAQGenericTask.getResult raises (including the new deliberate ResultAccumulator raise paths), the future is never stopped and the camera stop/restart block is skipped, leaving the camera in the wrong state.",
+      "importance": 2,
+      "difficulty": null,
+      "action": "fix",
+      "solutions": [
+        {"summary": "Run the future stop and the stop/restart block in a finally.", "effort": null, "matches": "31.1", "credit": 0.5}
+      ],
+      "matches": [
+        {"concern": 31, "credit": 1, "note": "Solution credited 0.5: try/finally without the test for that path that 31.1 also asks for."}
+      ]
+    },
+    {
+      "id": "F3",
+      "location": "acq4/devices/Camera/Camera.py:765, 775-785, 954-961; test_camera_partial_results.py:310-318",
+      "problem": "On a prefix mismatch getResult logs a warning and returns a new CameraTaskResult, the opposite of ResultAccumulator's raise-on-mismatch and bounded lock wait, leaving partial holders with a never-completed object; the branch is unreachable and a test pins it.",
+      "importance": 3,
+      "difficulty": null,
+      "action": "ask_human",
+      "solutions": [
+        {"summary": "Fail the way ResultAccumulator does (log error, raise RuntimeError, bounded lock wait), ideally via a shared helper, and change the test to expect the raise.", "effort": null, "matches": "1.1", "credit": 1},
+        {"summary": "Keep returning the new object, log at error level, and document the deviation in getResult, DeviceTask.partialResult and the contract docs.", "effort": null, "matches": null}
+      ],
+      "matches": [
+        {"concern": 1, "credit": 1, "note": "Merged from correctness F3 and code-health F3; code-health statement used."},
+        {"concern": 3, "credit": 0.5, "note": "Names two implementations of the same contract with opposite failure policies and suggests a shared helper, but focuses on the failure policy rather than the duplicated accumulator machinery spread across CameraTask/CameraTaskResult."},
+        {"concern": 14, "credit": 0.5, "note": "Names the unbounded result.lock wait in _finish, but only as an inconsistency with ResultAccumulator, not the stall of getResult/hardware release."}
+      ]
+    },
+    {
+      "id": "F4",
+      "location": "acq4/devices/Camera/Camera.py:823-826, 901-903",
+      "problem": "The frames SettleSpec reports only the exposure channel's delay, ignoring that a frame also waits for its pulse's falling edge and its arrival, so the TaskRunner expected-lag display is too low.",
+      "importance": 2,
+      "difficulty": null,
+      "action": "fix",
+      "solutions": [
+        {"summary": "Add the commanded exposure time to the delay when known; otherwise state in the reason that frames also wait for exposure end and frame transfer.", "effort": null, "matches": "30.2", "credit": 0.5}
+      ],
+      "matches": [
+        {"concern": 30, "credit": 1, "note": "Solution credited 0.5: adds exposure time but not camera transfer time to the delay."}
+      ]
+    },
+    {
+      "id": "F5",
+      "location": "acq4/devices/Camera/Camera.py:1052, 1055, 1077; test_camera_partial_results.py:23-28; test_camera_task_mock.py:44-48",
+      "problem": "With one settled frame, frameTimes computes an empty-slice mean and framePeriod as 0/0, emitting RuntimeWarnings on early partials, while both test modules blanket-suppress RuntimeWarning; txLen/expLen are unused.",
+      "importance": 2,
+      "difficulty": null,
+      "action": "fix",
+      "solutions": [
+        {"summary": "Guard the txLen/expLen means and the single-frame framePeriod case, and remove or narrow the blanket RuntimeWarning filters.", "effort": null, "matches": "23.1", "credit": 0.5}
+      ],
+      "matches": [
+        {"concern": 23, "credit": 1, "note": "Solution credited 0.5: guards the division rather than computing framePeriod only when it is used."},
+        {"concern": 20, "credit": 0.5, "note": "Notes txLen/expLen are computed and never used, but not the buggy < 0.5 off-edge rule; proposes guarding rather than deleting the dead block."}
+      ]
+    },
+    {
+      "id": "F6",
+      "location": "acq4/devices/Camera/Camera.py:818-829",
+      "problem": "settleSpecs reports frames as updating at 0 s lag even in tasks with no buffered DAQ channels, where no partial is ever emitted, so the user gets no live image and no explanation.",
+      "importance": 2,
+      "difficulty": null,
+      "action": "ignore",
+      "solutions": [
+        {"summary": "Mark every component as not updating in Manager.Task.settleSpecs() when no device task has buffered DAQ channels.", "effort": null, "matches": null}
+      ],
+      "matches": []
+    },
+    {
+      "id": "F7",
+      "location": "acq4/devices/Camera/Camera.py:868-870, 879, 895-897, 901-903, 1048-1055, 823-826",
+      "problem": "_ExposureEdges requires a falling edge that frameTimes() never uses (frame time is onTimes[i]; frameTimes' < 0.5 off-edges feed only dead txLen/expLen), holding frames back an exposure, understating the reported lag, adding state, and its docstring falsely claims parity with frameTimes.",
+      "importance": 3,
+      "difficulty": null,
+      "action": "fix",
+      "solutions": [
+        {"summary": "Count on-edges only; drop _lastOff, the index list and bisect, and rename completePulses to an on-edge count.", "effort": null, "matches": "19.1", "credit": 1},
+        {"summary": "If the falling edge is needed, document why, drop the parity claim, and add the exposure width to the frames SettleSpec.", "effort": null, "matches": "30.2", "credit": 0.5},
+        {"summary": "Seed _last on the first chunk so update() has a single code path.", "effort": null, "matches": "18.2", "credit": 0.5},
+        {"summary": "Fix the docstring: on-edge rule matches frameTimes(), off-edges here are true falling edges used only for pulse completion.", "effort": null, "matches": "17.2", "credit": 1}
+      ],
+      "matches": [
+        {"concern": 19, "credit": 1, "note": "Merged from code-health F2 and correctness F7; code-health statement used."},
+        {"concern": 17, "credit": 0.5, "note": "States the docstring's false parity and the < 0.5 vs falling-edge disagreement, but not the duplication hazard of a second copy of the edge rule."},
+        {"concern": 20, "credit": 1, "note": "Describes frameTimes' < 0.5 rule as marking every non-rising sample and its offTimes feeding only unused txLen/expLen."},
+        {"concern": 30, "credit": 1, "note": "States settleSpecs reports only the exposure delay so the TaskRunner lag is too low."},
+        {"concern": 18, "credit": 0.5, "note": "Lists _lastOff, index list and bisect as extra state, but as cost of an unneeded rule rather than the incremental class being too much machinery; 18.2 credited 0.5 for single-code-path seeding."}
+      ]
+    },
+    {
+      "id": "F8",
+      "location": "acq4/devices/Camera/Camera.py:831-837, 839-850, 865-903, 1028-1046, 1057-1059",
+      "problem": "Frame settlement hand-copies frameTimes()' triggered test, exposure-recorded check and on-edge rule into CameraTask/_ExposureEdges with no runtime check, so editing frameTimes silently breaks settled-means-final; tests add a third copy.",
+      "importance": 3,
+      "difficulty": null,
+      "action": "fix",
+      "solutions": [
+        {"summary": "Write a shared _triggered(camCmd) predicate and on-edge helper used by both frameTimes and _ExposureEdges.", "effort": null, "matches": "17.1", "credit": 1},
+        {"summary": "Move the settled-frame count onto CameraTaskResult next to frameTimes.", "effort": null, "matches": null},
+        {"summary": "In getResult, compare settled frames' partial times with final frameTimes() and fail loudly.", "effort": null, "matches": null}
+      ],
+      "matches": [
+        {"concern": 17, "credit": 1, "note": ""},
+        {"concern": 25, "credit": 1, "note": "Triggered test duplicated in _preciseTimingApplies and frameTimes."},
+        {"concern": 26, "credit": 1, "note": "Exposure-recorded check spelled as bufferedChannels vs hasColumn."}
+      ]
+    },
+    {
+      "id": "F9",
+      "location": "acq4/devices/Camera/Camera.py:793-850, 865-903; taskGUI.py:126-132",
+      "problem": "Requiring frame times (not just pixels) to be final before frames settle drives most of the added complexity, yet no consumer reads frame times mid-run.",
+      "importance": 3,
+      "difficulty": null,
+      "action": "ask_human",
+      "solutions": [
+        {"summary": "Settle frames on arrival and have frameTimes()/asMetaArray() report imprecise timing until complete.", "effort": null, "matches": "22.1", "credit": 1},
+        {"summary": "Keep the premise and document which consumer needs final frame times mid-run.", "effort": null, "matches": null}
+      ],
+      "matches": [
+        {"concern": 22, "credit": 1, "note": ""}
+      ]
+    },
+    {
+      "id": "F10",
+      "location": "acq4/devices/Camera/Camera.py:809-811, 821",
+      "problem": "partialResult detects fixed-count mode by probing for peekAtResult on the future while settleSpecs and MockCameraTask use fixedFrameCount, so they can silently disagree.",
+      "importance": 2,
+      "difficulty": null,
+      "action": "fix",
+      "solutions": [
+        {"summary": "Branch on self.fixedFrameCount is not None and drop the comment.", "effort": null, "matches": "29.1", "credit": 1}
+      ],
+      "matches": [
+        {"concern": 29, "credit": 1, "note": ""}
+      ]
+    },
+    {
+      "id": "F11",
+      "location": "acq4/devices/Camera/Camera.py:629-632, 646-717",
+      "problem": "CameraTask's per-run state (resultObj, _resultComplete, _exposureEdges) is not reset in configure(), unlike DAQ and laser tasks, so a reused task would return stale results.",
+      "importance": 2,
+      "difficulty": null,
+      "action": "fix",
+      "solutions": [
+        {"summary": "Reset resultObj, _resultComplete and _exposureEdges at the start of configure().", "effort": null, "matches": "6.1", "credit": 1}
+      ],
+      "matches": [
+        {"concern": 6, "credit": 1, "note": ""}
+      ]
+    },
+    {
+      "id": "F12",
+      "location": "acq4/devices/Camera/Camera.py:918-921, 927-931",
+      "problem": "_clearCaches() repeats the cache assignments in __init__.",
+      "importance": 2,
+      "difficulty": null,
+      "action": "fix",
+      "solutions": [
+        {"summary": "Call self._clearCaches() from __init__.", "effort": null, "matches": "7.1", "credit": 1}
+      ],
+      "matches": [
+        {"concern": 7, "credit": 1, "note": ""}
+      ]
+    },
+    {
+      "id": "F13",
+      "location": "acq4/devices/Camera/Camera.py:630, 766, 785, 799, 804",
+      "problem": "_resultComplete duplicates resultObj.isComplete().",
+      "importance": 1,
+      "difficulty": null,
+      "action": "ignore",
+      "solutions": [
+        {"summary": "Replace it with a property returning resultObj is not None and resultObj.isComplete().", "effort": null, "matches": "5.1", "credit": 1}
+      ],
+      "matches": [
+        {"concern": 5, "credit": 1, "note": ""}
+      ]
+    }
+  ]
+}

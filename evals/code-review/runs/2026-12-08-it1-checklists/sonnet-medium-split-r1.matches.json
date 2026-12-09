@@ -1,0 +1,141 @@
+{
+  "findings": [
+    {
+      "id": "F1",
+      "location": "acq4/devices/Camera/Camera.py:1046-1066",
+      "problem": "Early partials run _computeFrameTimes with one or two settled frames, so the unused txLen/expLen means and the framePeriod division emit empty-slice and divide-by-zero RuntimeWarnings.",
+      "importance": 2,
+      "difficulty": null,
+      "action": "fix",
+      "solutions": [
+        {"summary": "Drop the unused txLen/expLen computations, or guard them with a length check.", "effort": null, "matches": "20.1", "credit": 1}
+      ],
+      "matches": [
+        {"concern": 23, "credit": 1, "note": "Same divide-by-zero warning on early partials in framePeriod."},
+        {"concern": 20, "credit": 0.5, "note": "Notes txLen/expLen are unused dead code, but raises it for the warnings and does not mention the buggy < 0.5 off-edge rule."}
+      ]
+    },
+    {
+      "id": "F2",
+      "location": "acq4/devices/Camera/Camera.py:933-945, 980-990",
+      "problem": "Every partial that adds frames clears the caches, so a consumer calling asArray/asMetaArray per partial re-concatenates the whole frame stack each time.",
+      "importance": 2,
+      "difficulty": null,
+      "action": "ignore",
+      "solutions": [
+        {"summary": "If it shows up in practice, extend the cached array incrementally with new frames.", "effort": null, "matches": "33.1", "credit": 1}
+      ],
+      "matches": [
+        {"concern": 33, "credit": 1, "note": ""}
+      ]
+    },
+    {
+      "id": "F3",
+      "location": "acq4/devices/Camera/Camera.py:933-945 (_updatePartial tryLock)",
+      "problem": "When the result lock is held, _updatePartial silently drops the partial update with no trace, so the frame count lags invisibly until a later partial catches up.",
+      "importance": 2,
+      "difficulty": null,
+      "action": "ask_human",
+      "solutions": [
+        {"summary": "Document the skip and record it in the partial-result error or lag report.", "effort": null, "matches": "15.1", "credit": 1},
+        {"summary": "Use a short blocking lock instead of tryLock.", "effort": null, "matches": null}
+      ],
+      "matches": [
+        {"concern": 15, "credit": 1, "note": "Raised in both review files (correctness F3, code-health F3); recorded once from the code-health statement, which names the missing trace."}
+      ]
+    },
+    {
+      "id": "F4",
+      "location": "acq4/devices/Camera/Camera.py: _ExposureEdges (docstring, update) and CameraTaskResult._computeFrameTimes",
+      "problem": "_ExposureEdges re-implements the exposure edge rule from _computeFrameTimes, its docstring claims they match, and the off-edge rules already differ (< -0.5 vs < 0.5, which matches every non-rising sample).",
+      "importance": 4,
+      "difficulty": null,
+      "action": "fix",
+      "solutions": [
+        {"summary": "Extract one edge-finding helper used by both _computeFrameTimes and _ExposureEdges, deciding which off-edge rule is correct.", "effort": null, "matches": "17.1", "credit": 1},
+        {"summary": "Have _computeFrameTimes take its on/off times from _ExposureEdges run over the whole row.", "effort": null, "matches": "17.1", "credit": 0.5}
+      ],
+      "matches": [
+        {"concern": 17, "credit": 1, "note": ""},
+        {"concern": 20, "credit": 0.5, "note": "Names the < 0.5 rule matching every non-rising sample, but as a divergence between copies rather than as a bug in dead, unused off-edge code."}
+      ]
+    },
+    {
+      "id": "F5",
+      "location": "Camera.py: CameraTask.getResult, partialResult, __init__; CameraTaskResult._updatePartial, _isPrefixOf, _finish, _clearCaches",
+      "problem": "Requiring the partial to be the final result object forces locks, state flags, a new-object fallback that only warns despite the loud-failure rule, manual cache invalidation in every mutator, and private-method coupling between CameraTask and CameraTaskResult.",
+      "importance": 3,
+      "difficulty": null,
+      "action": "log_friction",
+      "solutions": [
+        {"summary": "Keep the contract but move frames, settlement and cache-clearing into one CameraTaskResult method behind public update() and finish().", "effort": null, "matches": "4.1", "credit": 0.5},
+        {"summary": "Question the premise with the author: make partials snapshots so _isPrefixOf, _resultComplete and the try-lock skip can go.", "effort": null, "matches": "2.1", "credit": 1}
+      ],
+      "matches": [
+        {"concern": 2, "credit": 1, "note": ""},
+        {"concern": 1, "credit": 1, "note": "Names the fallback that builds a new object after only a warning, contradicting the PR's fail-loudly rule."},
+        {"concern": 4, "credit": 0.5, "note": "Points at manual cache invalidation every mutator must remember, not the full three-path duplication of frames/DAQ/settlement."},
+        {"concern": 13, "credit": 0.5, "note": "Lists _partialLock and the result tryLock with silent skips as excess machinery, but attributes it to the identity contract rather than to the threading model not needing them."},
+        {"concern": 3, "credit": 0.5, "note": "Notes coupling through producer-only private methods, but not the duplication of ResultAccumulator or the opposite failure rule."}
+      ]
+    },
+    {
+      "id": "F6",
+      "location": "Camera.py: settleSpecs, _preciseTimingApplies, _settledFrameCount, CameraTaskResult._computeFrameTimes",
+      "problem": "The precise-timing condition is written separately in _preciseTimingApplies and inline in _computeFrameTimes, kept in step only by a comment.",
+      "importance": 2,
+      "difficulty": null,
+      "action": "fix",
+      "solutions": [
+        {"summary": "Make _computeFrameTimes call _task._preciseTimingApplies() so there is one definition.", "effort": null, "matches": "25.1", "credit": 1}
+      ],
+      "matches": [
+        {"concern": 25, "credit": 1, "note": ""}
+      ]
+    },
+    {
+      "id": "F7",
+      "location": "Camera.py: CameraTask.partialResult (getattr(self._future, \"peekAtResult\", None))",
+      "problem": "partialResult detects fixed-count mode by probing the future for peekAtResult instead of using fixedFrameCount, so a rename or new future type changes behaviour silently.",
+      "importance": 2,
+      "difficulty": null,
+      "action": "fix",
+      "solutions": [
+        {"summary": "Branch on self.fixedFrameCount is not None and call peekAtResult() directly otherwise.", "effort": null, "matches": "29.1", "credit": 1}
+      ],
+      "matches": [
+        {"concern": 29, "credit": 1, "note": ""}
+      ]
+    },
+    {
+      "id": "F8",
+      "location": "Camera.py: CameraTask.__init__ comment, _ExposureEdges docstring, getResult docstring",
+      "problem": "Comments and docstrings make false or unverified claims: _ExposureEdges says it uses frameTimes()' rule, the _partialLock comment relies on unchecked ordering, and getResult's docstring ignores the fallback that returns a different object.",
+      "importance": 2,
+      "difficulty": null,
+      "action": "fix",
+      "solutions": [
+        {"summary": "Correct or remove the _ExposureEdges docstring claim, and reword the getResult docstring to mention the fallback.", "effort": null, "matches": "17.2", "credit": 1}
+      ],
+      "matches": [
+        {"concern": 17, "credit": 0.5, "note": "Raises the false docstring claim about sharing frameTimes()' rule, as a documentation problem rather than the duplicated logic."},
+        {"concern": 1, "credit": 0.5, "note": "Notes the fallback can return a different object, but only as a docstring inaccuracy, not as behaviour that should fail."}
+      ]
+    },
+    {
+      "id": "F9",
+      "location": "Camera.py: CameraTaskResult.asArray",
+      "problem": "Moving the asArray return inside the lock is a small correct fix that the PR description does not mention.",
+      "importance": 1,
+      "difficulty": null,
+      "action": "ignore",
+      "solutions": [
+        {"summary": "None needed.", "effort": null, "matches": "37.1", "credit": 1}
+      ],
+      "matches": [
+        {"concern": 37, "credit": 1, "note": ""},
+        {"concern": 39, "credit": 0.5, "note": "Notes the fix goes unmentioned (in the PR description rather than the commit message), but judges that acceptable instead of asking for it to be called out."}
+      ]
+    }
+  ]
+}

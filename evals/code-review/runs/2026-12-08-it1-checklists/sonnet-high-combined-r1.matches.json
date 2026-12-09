@@ -1,0 +1,114 @@
+{
+  "findings": [
+    {
+      "id": "F1",
+      "location": "acq4/devices/Camera/Camera.py:773-784, :951-954",
+      "problem": "When final frames do not extend the published partial, getResult() only warns and returns a new CameraTaskResult, leaving holders of the partial with an object that never completes, unlike the DAQ path which raises; a test codifies this.",
+      "importance": 3,
+      "difficulty": null,
+      "action": "ask_human",
+      "solutions": [
+        {"summary": "Log an error and raise RuntimeError like the DAQ path, keeping the same-object guarantee.", "effort": null, "matches": "1.1", "credit": 1},
+        {"summary": "Keep the fallback but comment why cameras differ and mark the abandoned partial (e.g. partialResultErrors entry).", "effort": null, "matches": null}
+      ],
+      "matches": [{"concern": 1, "credit": 1, "note": ""}]
+    },
+    {
+      "id": "F2",
+      "location": "acq4/devices/Camera/Camera.py:831-837, :865-896, :1012-1048",
+      "problem": "The exposure-edge rule and the precise-timing condition are each hand-duplicated between _ExposureEdges/_preciseTimingApplies and _computeFrameTimes, and the _ExposureEdges docstring falsely claims it shares frameTimes()' off-edge rule (which uses exd < 0.5, matching every non-rising sample, feeding only unused txLen/expLen).",
+      "importance": 3,
+      "difficulty": null,
+      "action": "fix",
+      "solutions": [
+        {"summary": "Have _computeFrameTimes call _ExposureEdges over the full row so there is one implementation of the edge rule.", "effort": null, "matches": "17.1", "credit": 1},
+        {"summary": "Correct the _ExposureEdges docstring to say only the on-edge rule is shared.", "effort": null, "matches": "17.2", "credit": 1},
+        {"summary": "Have frameTimes use _preciseTimingApplies instead of re-deriving the precise-timing condition.", "effort": null, "matches": "25.1", "credit": 1}
+      ],
+      "matches": [
+        {"concern": 17, "credit": 1, "note": ""},
+        {"concern": 25, "credit": 1, "note": ""},
+        {"concern": 20, "credit": 0.5, "note": "Notes the exd < 0.5 off-edge rule matches every non-rising sample and feeds only unused txLen/expLen, but raises it only as evidence the docstring is wrong and calls behaviour unaffected, not as buggy dead code to delete."},
+        {"concern": 26, "credit": 0.5, "note": "Says the exposure-column part of the precise-timing condition is hand-duplicated, but does not notice the two checks key on different things (bufferedChannels vs hasColumn)."}
+      ]
+    },
+    {
+      "id": "F3",
+      "location": "acq4/devices/Camera/Camera.py:764-792",
+      "problem": "If DAQGenericTask.getResult raises (e.g. ResultAccumulator._finish disagreement), CameraTask.getResult exits before the camera stop/restart block, leaving the camera in the wrong state and the result incomplete.",
+      "importance": 3,
+      "difficulty": null,
+      "action": "fix",
+      "solutions": [
+        {"summary": "Wrap the result-building part in try/finally so the camera restore always runs.", "effort": null, "matches": "31.1", "credit": 1},
+        {"summary": "Move the restore into stop()'s caller path so it does not depend on getResult succeeding.", "effort": null, "matches": null}
+      ],
+      "matches": [{"concern": 31, "credit": 1, "note": ""}]
+    },
+    {
+      "id": "F4",
+      "location": "acq4/devices/Camera/Camera.py:927-932, :979-984",
+      "problem": "Every partial update clears _arr/_marr, so a partial consumer calling asArray()/asMetaArray() re-concatenates all settled frames each time, a latent quadratic cost with no in-tree victim.",
+      "importance": 2,
+      "difficulty": null,
+      "action": "log_friction",
+      "solutions": [
+        {"summary": "Document that frames() is the cheap partial accessor and asArray() is O(frames).", "effort": null, "matches": "33.2", "credit": 1},
+        {"summary": "Keep the frame stack in a preallocated array when frame shape is known and append to it.", "effort": null, "matches": "33.1", "credit": 1}
+      ],
+      "matches": [{"concern": 33, "credit": 1, "note": ""}]
+    },
+    {
+      "id": "F5",
+      "location": "acq4/devices/Camera/Camera.py:630-632, :764-785, :796-802",
+      "problem": "CameraTask._resultComplete duplicates resultObj.isComplete(), kept in step by hand and double-checked in partialResult.",
+      "importance": 2,
+      "difficulty": null,
+      "action": "ignore",
+      "solutions": [
+        {"summary": "Use self.resultObj is not None and self.resultObj.isComplete() and drop the flag.", "effort": null, "matches": "5.1", "credit": 1}
+      ],
+      "matches": [{"concern": 5, "credit": 1, "note": ""}]
+    },
+    {
+      "id": "F6",
+      "location": "acq4/devices/Camera/Camera.py:808-812",
+      "problem": "partialResult detects fixed-count acquisitions by probing for peekAtResult instead of using self.fixedFrameCount, and still runs the edge scan for nothing in fixed-count mode.",
+      "importance": 2,
+      "difficulty": null,
+      "action": "fix",
+      "solutions": [
+        {"summary": "Test self.fixedFrameCount is not None at the top of partialResult and return the empty partial without scanning.", "effort": null, "matches": "29.1", "credit": 1}
+      ],
+      "matches": [{"concern": 29, "credit": 1, "note": ""}]
+    },
+    {
+      "id": "F7",
+      "location": "acq4/devices/Camera/Camera.py:967-977",
+      "problem": "info() returns {} for zero frames, so empty partial and final results omit the promised validFrames key.",
+      "importance": 2,
+      "difficulty": null,
+      "action": "ask_human",
+      "solutions": [
+        {"summary": "Return {'validFrames': 0} for the empty case.", "effort": null, "matches": "12.1", "credit": 1},
+        {"summary": "Document that consumers should use settlement()['frames'] and leave info() as is.", "effort": null, "matches": null}
+      ],
+      "matches": [{"concern": 12, "credit": 1, "note": ""}]
+    },
+    {
+      "id": "F8",
+      "location": "acq4/devices/Camera/Camera.py:906-928",
+      "problem": "_clearCaches repeats the four cache assignments from __init__, and the complete=True constructor flag gives the class two modes while _updatePartial/_finish carry nearly identical bodies.",
+      "importance": 1,
+      "difficulty": null,
+      "action": "ignore",
+      "solutions": [
+        {"summary": "Call self._clearCaches() from __init__.", "effort": null, "matches": "7.1", "credit": 1}
+      ],
+      "matches": [
+        {"concern": 7, "credit": 1, "note": ""},
+        {"concern": 4, "credit": 1, "note": ""}
+      ]
+    }
+  ]
+}

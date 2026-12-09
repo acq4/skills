@@ -1,0 +1,124 @@
+{
+  "findings": [
+    {
+      "id": "F1",
+      "location": "Camera.py:774–785, 951–954",
+      "problem": "When the final frames do not extend the published partial, getResult() only warns and returns a new CameraTaskResult, so holders of the partial keep an object that never completes, contrary to the DAQ log-and-raise policy (raised in both the correctness and code-health files).",
+      "importance": 3,
+      "difficulty": null,
+      "action": "ask_human",
+      "solutions": [
+        {"summary": "Match the DAQ behaviour: log an error and raise; optionally also check settled frame times against final times before _finish.", "effort": null, "matches": "1.1", "credit": 1},
+        {"summary": "Keep the new-object fallback but document it in the PR description and docstrings, and mark the old partial as dead.", "effort": null, "matches": null}
+      ],
+      "matches": [
+        {"concern": 1, "credit": 1, "note": ""}
+      ]
+    },
+    {
+      "id": "F2",
+      "location": "Camera.py:1053–1075",
+      "problem": "On an early partial with one settled frame and one on-edge, _computeFrameTimes emits numpy RuntimeWarnings from the unused expLen mean of an empty slice and the framePeriod 0/0 division.",
+      "importance": 2,
+      "difficulty": null,
+      "action": "fix",
+      "solutions": [
+        {"summary": "Compute framePeriod only when len(onTimes) < len(times) (part of F2.1).", "effort": null, "matches": "23.1", "credit": 1},
+        {"summary": "Skip the unused txLen/expLen averages (part of F2.1).", "effort": null, "matches": "20.1", "credit": 0.5}
+      ],
+      "matches": [
+        {"concern": 23, "credit": 1, "note": ""},
+        {"concern": 20, "credit": 0.5, "note": "Notes txLen/expLen are never used, but raises it only for the warnings and does not mention the buggy < 0.5 off-edge rule or offTimes being dead."}
+      ]
+    },
+    {
+      "id": "F3",
+      "location": "Camera.py:865–905, 1034–1050, 834–850",
+      "problem": "_ExposureEdges is a hand-synchronised copy of frameTimes()' exposure-edge rule, already diverging on the off-edge test (< 0.5 vs < -0.5), and its docstring falsely claims it uses the same rule.",
+      "importance": 4,
+      "difficulty": null,
+      "action": "fix",
+      "solutions": [
+        {"summary": "Extract one exposure-edge helper used by both _computeFrameTimes and _ExposureEdges.update, and pick the correct off-edge rule deliberately.", "effort": null, "matches": "17.1", "credit": 1},
+        {"summary": "At minimum, correct the docstring and add a test comparing completePulses() with the on-times frameTimes() uses.", "effort": null, "matches": "17.2", "credit": 1}
+      ],
+      "matches": [
+        {"concern": 17, "credit": 1, "note": ""},
+        {"concern": 20, "credit": 0.5, "note": "Identifies that frameTimes()' exd < 0.5 off-edge rule matches every non-rising sample, but only as evidence of divergence; does not note that offTimes feed only unused txLen/expLen."}
+      ]
+    },
+    {
+      "id": "F4",
+      "location": "Camera.py:827–833, 1062–1072",
+      "problem": "_preciseTimingApplies restates the trigger-mode and exposure-channel condition that _computeFrameTimes decides with its own expression, so the settle gating and actual timing can drift apart.",
+      "importance": 3,
+      "difficulty": null,
+      "action": "fix",
+      "solutions": [
+        {"summary": "Move the trigger test into one CameraTask method called from both _preciseTimingApplies and _computeFrameTimes.", "effort": null, "matches": "25.1", "credit": 1}
+      ],
+      "matches": [
+        {"concern": 25, "credit": 1, "note": ""},
+        {"concern": 26, "credit": 0.5, "note": "Mentions bufferedChannels vs hasColumn('Channel','exposure') as part of the duplicated predicate, but folds it into the trigger-test duplication and its fix does not address it."}
+      ]
+    },
+    {
+      "id": "F5",
+      "location": "Camera.py:629–632, 793–816, 933–947, 1008–1010",
+      "problem": "Partial updates pass through layered non-blocking guards (_resultComplete, _partialLock acquire, result tryLock) that each silently drop the update, making camera settlement hard to reason about and invisible when skipped.",
+      "importance": 3,
+      "difficulty": null,
+      "action": "ask_human",
+      "solutions": [
+        {"summary": "Make _partialLock the only producer guard and take CameraTaskResult.lock with a blocking acquire in _updatePartial.", "effort": null, "matches": "13.1", "credit": 0.5},
+        {"summary": "If skipping is intentional, record it with a counter or debug log and document that consumers holding the lock delay settlement.", "effort": null, "matches": "15.1", "credit": 1}
+      ],
+      "matches": [
+        {"concern": 13, "credit": 1, "note": ""},
+        {"concern": 15, "credit": 1, "note": ""}
+      ]
+    },
+    {
+      "id": "F6",
+      "location": "Camera.py:630, 765, 785, 799, 804",
+      "problem": "CameraTask._resultComplete duplicates resultObj.isComplete() and must be kept in step by hand.",
+      "importance": 2,
+      "difficulty": null,
+      "action": "fix",
+      "solutions": [
+        {"summary": "Replace the flag with self.resultObj is not None and self.resultObj.isComplete() in a helper property.", "effort": null, "matches": "5.1", "credit": 1}
+      ],
+      "matches": [
+        {"concern": 5, "credit": 1, "note": ""}
+      ]
+    },
+    {
+      "id": "F7",
+      "location": "Camera.py:809–811, 820–822, 711–731",
+      "problem": "partialResult() detects fixed-count mode by duck-typing the future for peekAtResult instead of using the existing fixedFrameCount predicate that settleSpecs uses.",
+      "importance": 2,
+      "difficulty": null,
+      "action": "fix",
+      "solutions": [
+        {"summary": "Branch on self.fixedFrameCount is not None and give the test fake fixed future the real shape.", "effort": null, "matches": "29.1", "credit": 1}
+      ],
+      "matches": [
+        {"concern": 29, "credit": 1, "note": ""}
+      ]
+    },
+    {
+      "id": "F8",
+      "location": "Camera.py:917–927",
+      "problem": "_clearCaches() repeats the four cache assignments already made in __init__.",
+      "importance": 1,
+      "difficulty": null,
+      "action": "ignore",
+      "solutions": [
+        {"summary": "Call self._clearCaches() from __init__.", "effort": null, "matches": "7.1", "credit": 1}
+      ],
+      "matches": [
+        {"concern": 7, "credit": 1, "note": ""}
+      ]
+    }
+  ]
+}

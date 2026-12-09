@@ -1,0 +1,67 @@
+{
+  "findings": [
+    {
+      "id": "F1",
+      "location": "acq4/devices/Camera/Camera.py:777-781",
+      "problem": "On a prefix mismatch getResult() only logs a warning and returns a new CameraTaskResult, leaving holders of the partial with a stale object and contradicting the PR's loud-failure rule; a test pins the behaviour.",
+      "importance": 3,
+      "difficulty": null,
+      "action": "ask_human",
+      "solutions": [
+        {"summary": "Raise, matching the DAQ layer's loud-failure rule, and flip the test.", "effort": null, "matches": "1.1", "credit": 1},
+        {"summary": "Keep the fallback and document that camera results are an exception to 'partial is final'.", "effort": null, "matches": null}
+      ],
+      "matches": [
+        {"concern": 1, "credit": 1, "note": "Same defect, same place, same contract argument; also notes the case is unlikely given the shared Frame list."}
+      ]
+    },
+    {
+      "id": "F2",
+      "location": "Camera.py:865-905, Camera.py:1020-1060, tests/test_camera_partial_results.py (completePulses)",
+      "problem": "_ExposureEdges re-implements _computeFrameTimes' on-edge detection (plus a test-oracle copy) that must be kept in step by hand, and its docstring falsely claims it uses frameTimes()' off-edge rule.",
+      "importance": 3,
+      "difficulty": null,
+      "action": "fix",
+      "solutions": [
+        {"summary": "Correct the docstring to describe the actual on-edge and < -0.5 off-edge rules.", "effort": null, "matches": "17.2", "credit": 1},
+        {"summary": "Have _computeFrameTimes and _ExposureEdges take on-edge indices from one shared helper.", "effort": null, "matches": "17.1", "credit": 1}
+      ],
+      "matches": [
+        {"concern": 17, "credit": 1, "note": "Three copies of the edge rule, docstring mismatch (< 0.5 vs < -0.5), and the drift risk all named."},
+        {"concern": 20, "credit": 0.5, "note": "Notes that frameTimes()' exd < 0.5 off-edge rule matches almost every sample and feeds only the unused txLen/expLen, but only as evidence for the docstring problem, not as a defect to remove."}
+      ]
+    },
+    {
+      "id": "F3",
+      "location": "Camera.py:980-1000 (asArray/asMetaArray), Camera.py:~937-948 (_clearCaches in _updatePartial), _computeFrameTimes",
+      "problem": "Each partial clears the caches, so a consumer calling asArray()/asMetaArray() (or frameTimes) per partial re-concatenates all frames and rescans the whole exposure row, giving quadratic cost over a run.",
+      "importance": 2,
+      "difficulty": null,
+      "action": "log_friction",
+      "solutions": [
+        {"summary": "Document that partial consumers should use frames()/frameTimes(), not asArray()/asMetaArray().", "effort": null, "matches": "33.2", "credit": 1},
+        {"summary": "Grow _arr incrementally by appending only new frames.", "effort": null, "matches": "33.1", "credit": 1}
+      ],
+      "matches": [
+        {"concern": 33, "credit": 1, "note": "Same cache-clearing quadratic re-concatenation trap, same note that the dock only reads the newest frame."},
+        {"concern": 21, "credit": 0.5, "note": "Mentions that frameTimes on a partial scans the whole exposure row including the unsettled tail, but as a performance cost rather than the correctness-relies-on-zeros invariant."}
+      ]
+    },
+    {
+      "id": "F4",
+      "location": "Camera.py:1020-1030 (expose = daqResult[\"Channel\":\"exposure\"])",
+      "problem": "On a partial, _computeFrameTimes reads the full exposure row including the unsettled tail, which is correct only by an unwritten invariant about the fill value; it also makes framePeriod extrapolation meaningless in partials.",
+      "importance": 2,
+      "difficulty": null,
+      "action": "fix",
+      "solutions": [
+        {"summary": "Slice expose to the settled exposure sample count while the result is incomplete.", "effort": null, "matches": "21.1", "credit": 1},
+        {"summary": "Add a one-line comment naming the invariant.", "effort": null, "matches": null}
+      ],
+      "matches": [
+        {"concern": 21, "credit": 1, "note": "Same place and same reason: correctness depends on the unsettled fill not creating early on-edges."},
+        {"concern": 23, "credit": 0.5, "note": "Mentions in passing that the mean-of-empty-slice and framePeriod extrapolation are meaningless on partials, but not the 0/0 warning on early partials or the test fixture suppressing RuntimeWarning."}
+      ]
+    }
+  ]
+}
