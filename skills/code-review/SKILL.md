@@ -41,11 +41,12 @@ The worktree is checked out at head, and the base commit must be reachable in it
 Run one `reviewing-code` subagent per lens, all in parallel, in the same message. The default lens set is:
 
 ```
-correctness.md simplicity.md duplication.md architecture.md premises.md maintainability.md
+bugs.md tests.md performance.md simplicity.md duplication.md architecture.md premises.md maintainability.md
 ```
 
 This default scored best in evaluation. If the caller asks for a lighter review, offer:
 
+- **health-split:** `correctness.md simplicity.md duplication.md architecture.md premises.md maintainability.md`
 - **split:** `correctness.md code-health.md`
 - **combined:** `combined.md`
 
@@ -60,7 +61,7 @@ Choose each reviewer's model and effort from the table below. If the caller give
 | 4 | sonnet | high |
 | 5 | sonnet | high |
 
-The table is provisional: every row holds the best and cheapest configuration measured so far.
+Every row is sonnet at high effort because no cheaper configuration caught every Importance-5 concern in the evaluation, which covered a single pull request. `evals/code-review/README.md` has the evidence.
 
 Tell each reviewer:
 
