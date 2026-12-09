@@ -1,0 +1,229 @@
+{
+  "findings": [
+    {
+      "id": "F1",
+      "location": "Camera.py:774-785, 949-952; test_camera_partial_results.py:310-318",
+      "problem": "When final frames do not extend the published partial, getResult() logs a warning and returns a new CameraTaskResult instead of raising, contradicting the PR's loud-failure contract, orphaning holders of the partial, guarding a case the append-only future cannot produce, and (per the maintainability copy) blocking without timeout on the result lock in _finish.",
+      "importance": 3,
+      "difficulty": null,
+      "action": "fix",
+      "solutions": [
+        {"summary": "Log an error (with partial and final frame counts) and raise RuntimeError like ResultAccumulator._fail, and change the test to expect the raise.", "effort": null, "matches": "1.1", "credit": 1},
+        {"summary": "Drop _isPrefixOf and the fallback; create the result if none exists and always call _finish, removing the constructor's complete= flag.", "effort": null, "matches": "1.2", "credit": 1},
+        {"summary": "If returning a fresh object is deliberate, document it in the getResult() docstring and the PR contract.", "effort": null, "matches": null},
+        {"summary": "Bound the _finish() lock wait so getResult() cannot hang.", "effort": null, "matches": "14.1", "credit": 0.5}
+      ],
+      "matches": [
+        {"concern": 1, "credit": 1, "note": "Merged from correctness F1, premises F2, simplicity F2 and maintainability F1."},
+        {"concern": 14, "credit": 1, "note": "Maintainability copy notes _finish takes self.lock with a plain blocking with while holding _partialLock, where the DAQ path would raise."},
+        {"concern": 4, "credit": 0.5, "note": "Simplicity copy only notes the fallback is why the constructor needs its complete= mode; does not cover the three duplicated update paths."}
+      ]
+    },
+    {
+      "id": "F2",
+      "location": "Camera.py:629-632, 764-791, 793-816, 933-961, 949-952; resultAccumulator.py:166-219",
+      "problem": "CameraTask re-implements ResultAccumulator's partial-to-final lifecycle inline (resultObj, _resultComplete, _partialLock, _isPrefixOf, _finish) with an opposite failure policy (warn and swap instead of raise) and unbounded lock waits, so contract changes must be made in two places.",
+      "importance": 3,
+      "difficulty": null,
+      "action": "fix",
+      "solutions": [
+        {"summary": "On a mismatch, log an error and raise as ResultAccumulator._fail does.", "effort": null, "matches": "1.1", "credit": 1},
+        {"summary": "Bound the _partialLock/result.lock waits the same way ResultAccumulator does.", "effort": null, "matches": "14.1", "credit": 0.5},
+        {"summary": "Move the shared finish protocol (live object, completion flag, bounded finish lock, fail-loudly policy) into a helper in acq4/util/partial_results.py used by both ResultAccumulator and CameraTask, or log it as friction.", "effort": null, "matches": "3.1", "credit": 1}
+      ],
+      "matches": [
+        {"concern": 3, "credit": 1, "note": "Merged from architecture F1 and duplication F2."},
+        {"concern": 1, "credit": 1, "note": ""},
+        {"concern": 14, "credit": 1, "note": "Both copies note the camera waits on _partialLock and result.lock with no timeout while the accumulator gives up after _FINISH_LOCK_TIMEOUT."}
+      ]
+    },
+    {
+      "id": "F3",
+      "location": "Camera.py:831-851, 865-903, 1012-1090 (esp. 1048)",
+      "problem": "_ExposureEdges and _preciseTimingApplies re-implement frameTimes()' edge rule and precise-timing condition with nothing keeping them in sync, the copies already differ (exd < -0.5 vs < 0.5, bufferedChannels vs hasColumn), and the _ExposureEdges docstring falsely claims it uses frameTimes()' rule, so a frameTimes edit can silently break settled-means-final.",
+      "importance": 4,
+      "difficulty": null,
+      "action": "fix",
+      "solutions": [
+        {"summary": "Extract one shared edge-detection helper and one precise-timing predicate used by both _computeFrameTimes and the settlement code (optionally putting settledFrameCount on CameraTaskResult).", "effort": null, "matches": "17.1", "credit": 1},
+        {"summary": "Make settlement stateless: rescan the settled prefix with the shared helper each partial, deleting _ExposureEdges, bisect and _exposureEdges.", "effort": null, "matches": "18.1", "credit": 1},
+        {"summary": "If profiling shows the rescan matters, keep an incremental wrapper that calls the shared helper on each new slice.", "effort": null, "matches": "18.2", "credit": 0.5},
+        {"summary": "At minimum, correct the _ExposureEdges docstring (only on-edges match frameTimes()), add a must-change-together comment, and add a test comparing settled counts against frameTimes().", "effort": null, "matches": "17.2", "credit": 1},
+        {"summary": "Make _preciseTimingApplies the single predicate that _computeFrameTimes also calls.", "effort": null, "matches": "25.1", "credit": 1}
+      ],
+      "matches": [
+        {"concern": 17, "credit": 1, "note": "Merged from maintainability F2, duplication F1, simplicity F1, architecture F2 and correctness F2 (docstring-only copy)."},
+        {"concern": 25, "credit": 1, "note": ""},
+        {"concern": 26, "credit": 1, "note": "Maintainability copy names bufferedChannels vs daqResult.hasColumn('exposure')."},
+        {"concern": 18, "credit": 0.5, "note": "Simplicity copy objects to _ExposureEdges' size and per-task state, but as duplication rather than as excess incremental machinery."},
+        {"concern": 20, "credit": 0.5, "note": "Copies note exd < 0.5 matches every non-rising sample and offTimes only feed unused txLen/expLen, but only as context for the docstring/duplication problem, not as dead buggy code to remove."}
+      ]
+    },
+    {
+      "id": "F4",
+      "location": "Camera.py:831-837, 1032-1035, 1057-1067",
+      "problem": "_preciseTimingApplies re-derives frameTimes()' precise-timing condition in inverted polarity and checks exposure via bufferedChannels instead of hasColumn, so the two can drift and settled frames get rewritten times.",
+      "importance": 2,
+      "difficulty": null,
+      "action": "fix",
+      "solutions": [
+        {"summary": "Have _computeFrameTimes call _preciseTimingApplies() or a shared module-level predicate on camCmd.", "effort": null, "matches": "25.1", "credit": 1}
+      ],
+      "matches": [
+        {"concern": 25, "credit": 1, "note": ""},
+        {"concern": 26, "credit": 1, "note": ""}
+      ]
+    },
+    {
+      "id": "F5",
+      "location": "Camera.py:818-850, 865-903, 1033-1087",
+      "problem": "Holding frames back until their exposure pulse completes serves no in-tree consumer of mid-run frame times, requires an off-edge that frameTimes() never needs (delaying frames one exposure), and duplicates frameTimes()' timing rules in places that have already drifted.",
+      "importance": 4,
+      "difficulty": null,
+      "action": "ask_human",
+      "solutions": [
+        {"summary": "Weaken the premise: frames settle on arrival, frameTimes()/asMetaArray() are final only once complete; delete _ExposureEdges, _preciseTimingApplies and _settledFrameCount.", "effort": null, "matches": "22.1", "credit": 1},
+        {"summary": "If exact mid-run frame times are needed, extract one edge-detection helper shared by _computeFrameTimes and settlement, with the off-edge requirement matched or dropped.", "effort": null, "matches": "17.1", "credit": 1}
+      ],
+      "matches": [
+        {"concern": 22, "credit": 1, "note": ""},
+        {"concern": 17, "credit": 1, "note": ""},
+        {"concern": 19, "credit": 1, "note": "completePulses requires an off-edge while frameTimes only uses on-edges, so frames are held about one exposure longer."},
+        {"concern": 20, "credit": 0.5, "note": "Notes exd < 0.5 matches almost every sample and off-times only feed unread txLen/expLen, as evidence of drift rather than as dead code to remove."}
+      ]
+    },
+    {
+      "id": "F6",
+      "location": "Camera.py:629-632, 764-791, 793-816, 927-961, 963-977",
+      "problem": "Keeping one CameraTaskResult as both partial and final forces a second lock, a double-checked completion flag, silently skipped tryLock updates, cache invalidation and the prefix fallback onto an object whose contents are replaced wholesale anyway, for an identity property only the dock and docstrings use.",
+      "importance": 3,
+      "difficulty": null,
+      "action": "ask_human",
+      "solutions": [
+        {"summary": "Return a new incomplete CameraTaskResult snapshot from each partialResult() and build the final in getResult(), weakening the contract to identity only for TaskResultArray.", "effort": null, "matches": "2.1", "credit": 1},
+        {"summary": "If identity must stay, read _frames and cache fields under self.lock in frames()/info().", "effort": null, "matches": null}
+      ],
+      "matches": [
+        {"concern": 2, "credit": 1, "note": ""},
+        {"concern": 13, "credit": 1, "note": "Names _partialLock plus non-blocking tryLock paths as unnecessary concurrency surface; removal via snapshots corresponds to 13.4."},
+        {"concern": 5, "credit": 0.5, "note": "Mentions the double-checked _resultComplete flag only as a cost of identity, not as a duplicate of isComplete()."},
+        {"concern": 15, "credit": 0.5, "note": "Notes updates are silently skipped, but as a cost of identity rather than a missing trace for debugging."},
+        {"concern": 33, "credit": 0.5, "note": "Notes _clearCaches throws away asArray/asMetaArray built from the previous partial, without the quadratic re-concatenation cost."}
+      ]
+    },
+    {
+      "id": "F7",
+      "location": "Camera.py:629-632, 646 (configure)",
+      "problem": "resultObj, _resultComplete and _exposureEdges are never reset in configure(), so a re-executed task returns the previous run's completed result and stale edge-scan state while the DAQ side resets.",
+      "importance": 2,
+      "difficulty": null,
+      "action": "fix",
+      "solutions": [
+        {"summary": "Reset resultObj, _resultComplete and _exposureEdges in CameraTask.configure(), matching DAQGenericTask's _resultAcc.reset().", "effort": null, "matches": "6.1", "credit": 1},
+        {"summary": "Otherwise document that device tasks are single-run.", "effort": null, "matches": null}
+      ],
+      "matches": [
+        {"concern": 6, "credit": 1, "note": "Merged from correctness F3 and architecture F4."}
+      ]
+    },
+    {
+      "id": "F8",
+      "location": "Camera.py:630, 766, 785, 799, 804",
+      "problem": "CameraTask._resultComplete duplicates resultObj.isComplete(), kept in step only by ordering in getResult.",
+      "importance": 2,
+      "difficulty": null,
+      "action": "fix",
+      "solutions": [
+        {"summary": "Replace the flag with self.resultObj is not None and self.resultObj.isComplete().", "effort": null, "matches": "5.1", "credit": 1}
+      ],
+      "matches": [
+        {"concern": 5, "credit": 1, "note": "Merged from duplication F4 and simplicity F3."}
+      ]
+    },
+    {
+      "id": "F9",
+      "location": "Camera.py:913-931, 933-947, 954-961",
+      "problem": "__init__ and _clearCaches both assign the same four cache fields, and _updatePartial and _finish repeat the same assign-frames/clear-caches/set-settled body.",
+      "importance": 2,
+      "difficulty": null,
+      "action": "fix",
+      "solutions": [
+        {"summary": "Call self._clearCaches() from __init__ instead of the four assignments.", "effort": null, "matches": "7.1", "credit": 1},
+        {"summary": "Optionally have _finish and _updatePartial share a _replace(frames, daqResult) helper.", "effort": null, "matches": "4.1", "credit": 0.5}
+      ],
+      "matches": [
+        {"concern": 7, "credit": 1, "note": "Merged from duplication F5 and simplicity F5."},
+        {"concern": 4, "credit": 0.5, "note": "Names only _updatePartial and _finish repeating the update body, not the constructor complete= path or resultObj-is-None branching."}
+      ]
+    },
+    {
+      "id": "F10",
+      "location": "Camera.py:809-811, 820-821",
+      "problem": "partialResult() detects fixed-count mode by probing the future for peekAtResult while settleSpecs() uses self.fixedFrameCount, so the two can silently disagree.",
+      "importance": 2,
+      "difficulty": null,
+      "action": "fix",
+      "solutions": [
+        {"summary": "Branch on self.fixedFrameCount is not None in partialResult() and call self._future.peekAtResult() directly otherwise.", "effort": null, "matches": "29.1", "credit": 1}
+      ],
+      "matches": [
+        {"concern": 29, "credit": 1, "note": "Merged from duplication F6, simplicity F4, architecture F3 and maintainability F3."}
+      ]
+    },
+    {
+      "id": "F11",
+      "location": "Camera.py:933-947",
+      "problem": "_updatePartial's docstring says frames extend the old ones but the length guard silently keeps old frames if shorter, and changed = daqResult is not self._daqResult only fires on the first update because the DAQ partial is the same object filled in place.",
+      "importance": 2,
+      "difficulty": null,
+      "action": "fix",
+      "solutions": [
+        {"summary": "Reword the docstring to 'keeps the longer list' and comment that the DAQ partial is the same object, so the identity check only fires on the first update.", "effort": null, "matches": "9.1", "credit": 0.5}
+      ],
+      "matches": [
+        {"concern": 9, "credit": 1, "note": ""},
+        {"concern": 8, "credit": 0.5, "note": "Notes the length guard silently keeps old frames, but asks to document it rather than calling it an impossible case to drop."}
+      ]
+    },
+    {
+      "id": "F12",
+      "location": "Camera.py:927-931, 967-977",
+      "problem": "info()['preciseTiming'] reads _frameTimesPrecise, which _clearCaches now resets on every partial, so a partial consumer calling info() without frameTimes() sees False on precise acquisitions.",
+      "importance": 2,
+      "difficulty": null,
+      "action": "fix",
+      "solutions": [
+        {"summary": "Have info() call self.frameTimes() under the lock before reading _frameTimesPrecise.", "effort": null, "matches": null}
+      ],
+      "matches": []
+    },
+    {
+      "id": "F13",
+      "location": "Camera.py:1020-1023",
+      "problem": "A no-op try/except: raise was re-indented instead of removed.",
+      "importance": 1,
+      "difficulty": null,
+      "action": "ignore",
+      "solutions": [
+        {"summary": "Replace the try/except with the bare list comprehension.", "effort": null, "matches": "36.1", "credit": 1}
+      ],
+      "matches": [
+        {"concern": 36, "credit": 1, "note": ""}
+      ]
+    },
+    {
+      "id": "F14",
+      "location": "Camera.py:818-829 (827-828); test_camera_partial_results.py:192",
+      "problem": "With no buffered DAQ channels, settleSpecs() reports frames as updating with zero lag although no partials are ever delivered, so TaskRunner's won't-update report is wrong.",
+      "importance": 3,
+      "difficulty": null,
+      "action": "fix",
+      "solutions": [
+        {"summary": "Return frames: SettleSpec(math.inf, 'no buffered DAQ channels to drive updates') when bufferedChannels is empty, and update the test.", "effort": null, "matches": null}
+      ],
+      "matches": [
+        {"concern": 30, "credit": 0.5, "note": "Same settleSpecs camera-timestamps branch misreporting lag to TaskRunner, but for a different reason (no partials at all, not understated transfer latency)."}
+      ]
+    }
+  ]
+}
