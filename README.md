@@ -4,13 +4,16 @@ A collection of agent skills and tools to build and evaluate them.
 
 ## Code review
 
-The first skill is [code review](skills/code-review/SKILL.md). It is written as a
-portable `SKILL.md` and can be installed in Claude Code or OMP:
+[code review](skills/code-review/SKILL.md) is the entry skill: it runs
+[reviewing-code](skills/reviewing-code/SKILL.md) once per lens, merges the findings, and
+has [estimating-review-effort](skills/estimating-review-effort/SKILL.md) rate how hard
+each is to fix. All three are portable `SKILL.md` directories and can be installed in
+Claude Code or OMP; install them together:
 
 ```sh
 mkdir -p .claude/skills .agent/skills
-cp -R skills/code-review .claude/skills/
-cp -R skills/code-review .agent/skills/
+cp -R skills/code-review skills/reviewing-code skills/estimating-review-effort .claude/skills/
+cp -R skills/code-review skills/reviewing-code skills/estimating-review-effort .agent/skills/
 ```
 
 Claude Code discovers project skills under `.claude/skills/`; OMP discovers
