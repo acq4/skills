@@ -5,7 +5,9 @@ from pathlib import Path
 import pytest
 
 from review_tools.dataset import Concern, Dataset, Metric, Solution, parse_dataset
-from review_tools.estimates import findings_from_dataset, score_estimates
+import json
+
+from review_tools.estimates import findings_from_dataset, main, score_estimates
 
 DATA = Path(__file__).parent.parent / "data/code-review/pr-652-camera-suggestions.md"
 
@@ -78,3 +80,30 @@ def test_score_estimates_skips_null_and_unrated():
     result = score_estimates(dataset, estimates)
     assert result["difficulty"] == {"mae": None, "bias": None, "pairs": []}
     assert result["effort"]["pairs"] == []
+
+
+def test_score_estimates_rejects_unknown_finding():
+    dataset = Dataset(None, [_concern(1, 3, [])])
+    with pytest.raises(ValueError, match="unknown finding F9"):
+        score_estimates(dataset, {"findings": [{"id": "F9", "difficulty": 3}]})
+
+
+def test_cli_findings(capsys):
+    assert main(["findings", str(DATA)]) == 0
+    assert capsys.readouterr().out.count("### F") == 39
+
+
+def test_cli_score(tmp_path, capsys):
+    path = tmp_path / "estimates.json"
+    path.write_text(json.dumps({"findings": [{"id": "F17", "difficulty": 3}]}))
+    assert main(["score", str(DATA), str(path)]) == 0
+    result = json.loads(capsys.readouterr().out)
+    assert len(result["difficulty"]["pairs"]) == 1
+    assert result["effort"]["pairs"] == []
+
+
+def test_cli_score_reports_unknown_finding(tmp_path, capsys):
+    path = tmp_path / "estimates.json"
+    path.write_text(json.dumps({"findings": [{"id": "F999"}]}))
+    assert main(["score", str(DATA), str(path)]) == 1
+    assert "unknown finding F999" in capsys.readouterr().err

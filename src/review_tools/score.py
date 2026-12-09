@@ -45,7 +45,7 @@ def load_matches(path) -> dict:
     return matches
 
 
-def _calibration(pairs: list[list[int]]) -> dict:
+def calibration(pairs: list[list[int]]) -> dict:
     if not pairs:
         return {"mae": None, "bias": None, "pairs": []}
     diffs = [a - b for a, b in pairs]
@@ -118,6 +118,14 @@ def score(dataset: Dataset, matches: dict) -> dict:
             band["total"] += 1
         return dict(sorted(out.items()))
 
+    def weighted_bands(group, key):
+        out: dict[str, list[float]] = {}
+        for c in group:
+            band = out.setdefault(str(key(c)), [0, 0])
+            band[0] += c.importance.score * best[c.id]
+            band[1] += c.importance.score
+        return {k: num / den for k, (num, den) in sorted(out.items())}
+
     missed = [c.id for c in rated if c.importance.score == 5 and not best[c.id]]
     return {
         "weighted_recall": {
@@ -161,11 +169,14 @@ def score(dataset: Dataset, matches: dict) -> dict:
             "not_top_rated": [int(k) for k, v in per_concern.items() if v < 1],
         },
         "calibration": {
-            "importance": _calibration(imp_pairs),
-            "difficulty": _calibration(diff_pairs),
-            "effort": _calibration(effort_pairs),
+            "importance": calibration(imp_pairs),
+            "difficulty": calibration(diff_pairs),
+            "effort": calibration(effort_pairs),
         },
         "recall_by_difficulty": bands(
+            [c for c in wanted if c.difficulty.is_rated], lambda c: c.difficulty.score
+        ),
+        "weighted_recall_by_difficulty": weighted_bands(
             [c for c in wanted if c.difficulty.is_rated], lambda c: c.difficulty.score
         ),
         "recall_by_importance": bands(rated, lambda c: c.importance.score),

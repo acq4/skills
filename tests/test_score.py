@@ -135,6 +135,27 @@ def test_recall_bands(s):
     assert s["recall_by_importance"]["0"] == {"caught": 1, "total": 1}
 
 
+def test_weighted_recall_by_difficulty_uses_importance():
+    data = parse_dataset(
+        "# T\n\n" + concern(1, 5, 2) + concern(2, 3, 2) + concern(3, 4, 1)
+    )
+    matches = {"findings": [finding("F1", [(1, 1)]), finding("F2", [(3, 0.5)])]}
+    s = score(data, matches)
+    assert s["recall_by_difficulty"]["2"] == {"caught": 1, "total": 2}
+    assert s["weighted_recall_by_difficulty"] == {
+        "1": pytest.approx(0.5),
+        "2": pytest.approx(5 / 8),
+    }
+
+
+def test_weighted_recall_by_difficulty_real_dataset():
+    data = parse_dataset(PR652.read_text(encoding="utf-8"))
+    s = score(data, {"findings": []})
+    assert s["weighted_recall_by_difficulty"]
+    assert set(s["weighted_recall_by_difficulty"]) == set(s["recall_by_difficulty"])
+    assert all(v == 0 for v in s["weighted_recall_by_difficulty"].values())
+
+
 def test_unmatched_and_count(s):
     assert s["unmatched"] == ["F6"]
     assert s["n_findings"] == 6

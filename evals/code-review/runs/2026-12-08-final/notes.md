@@ -4,7 +4,7 @@ Run `wf_01089ce7-0fc`, skill at `dc3f519` (same `reviewing-code` as iteration 6)
 
 ## Per config (mean of 2 reps)
 
-Recall by Difficulty band is Importance-weighted recall over the concerns rated Importance 3 or more with that Difficulty. No such concern has Difficulty 0 or 5. Must-catch (Importance 5) concerns by band: D2 #11; D4 #2, #13, #15, #17; none in D1 or D3.
+Recall by Difficulty band is Importance-weighted recall over the concerns rated Importance 3 or more with that Difficulty. No such concern has Difficulty 0 or 5. The band columns are the mean over the two reps of `weighted_recall_by_difficulty` from `scores.json`. Must-catch (Importance 5) concerns by band: D2 #11; D4 #2, #13, #15, #17; none in D1 or D3.
 
 | config | output tok / review | recall | D1 | D2 | D3 | D4 | Importance-5 misses (2 reps) | zero-rated concerns hit (2 reps) |
 |---|---|---|---|---|---|---|---|---|

@@ -10,7 +10,7 @@ import json
 import sys
 
 from review_tools.dataset import Dataset, parse_dataset
-from review_tools.score import _calibration
+from review_tools.score import calibration
 
 
 def findings_from_dataset(dataset: Dataset) -> str:
@@ -51,8 +51,8 @@ def score_estimates(dataset: Dataset, estimates: dict) -> dict:
             if s.get("effort") is not None and actual.is_rated:
                 effort_pairs.append([s["effort"], actual.score])
     return {
-        "difficulty": _calibration(difficulty_pairs),
-        "effort": _calibration(effort_pairs),
+        "difficulty": calibration(difficulty_pairs),
+        "effort": calibration(effort_pairs),
     }
 
 
