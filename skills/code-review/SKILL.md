@@ -32,7 +32,9 @@ If the caller already has a worktree at the head commit, use it. Otherwise make 
 git worktree add --detach /tmp/review-wt-<random> <head-sha>
 ```
 
-and remove it when the report is done (`git worktree remove --force <path>`). Reviewers only read it.
+Reviewers only read it. Remove a worktree you created (`git worktree remove --force <path>`) at the end, even if a reviewer or the estimator failed. Never remove one the caller supplied.
+
+The worktree is checked out at head, and the base commit must be reachable in it. For a pull request, the fetch in step 1 ensures this. Otherwise check with `git rev-parse --verify <base>^{commit}` and ask the caller if it fails.
 
 ## 3. Send out the reviewers
 
@@ -72,7 +74,7 @@ A reviewer that writes no report has failed; say so in the final report rather t
 
 ## 4. Merge the findings
 
-Read every report. Two findings from different lenses are duplicates when they point at the same location and describe the same problem. Merge each group into one finding: keep the higher Importance, the union of the solutions, and every location. Findings that merely sit near each other, or share a theme, stay separate.
+Read every report. Two findings are duplicates when they are in the same file, their line ranges overlap, and they describe the same problem. Merge each group into one finding: keep the higher Importance and take Action and Scope from that same finding, keep the union of the solutions, and keep every location. Findings that merely sit near each other, or share a theme, stay separate.
 
 Renumber the merged findings F1, F2, … in order of Importance, and their solutions F1.1, F1.2, … to match. Keep each finding in the `reviewing-code` report format.
 
@@ -82,4 +84,4 @@ Run one `estimating-review-effort` subagent on `sonnet` at `medium` effort. Give
 
 ## 6. Report
 
-Return the estimated findings, most important first, in the `reviewing-code` format with Difficulty and Effort added. Above them, name the change (base and head commits), the lenses run and the reviewer model and effort, and any reviewer that failed. Then clean up the worktree if you made it.
+Return the estimated findings, most important first, in the `reviewing-code` format with Difficulty and Effort added. Above them, name the change (base and head commits), the lenses run and the reviewer model and effort, and any reviewer that failed. Then remove the worktree if you made it (step 2).
