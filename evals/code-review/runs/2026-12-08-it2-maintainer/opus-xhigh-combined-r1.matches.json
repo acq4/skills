@@ -1,0 +1,109 @@
+{
+  "findings": [
+    {
+      "id": "F1",
+      "location": "acq4/devices/Camera/Camera.py:776-785",
+      "problem": "When final frames do not extend the published partial, getResult() logs a warning and returns a new CameraTaskResult instead of raising, so holders of the partial keep an object that never completes; the branch is unreachable with the append-only FrameAcquisitionFuture and a test codifies it.",
+      "importance": 3,
+      "difficulty": null,
+      "action": "fix",
+      "solutions": [
+        {"summary": "Log at error and raise RuntimeError as ResultAccumulator._fail does; change the test to expect the raise.", "effort": null, "matches": "1.1", "credit": 1},
+        {"summary": "Drop the prefix check and replace it with a comment that the future only appends.", "effort": null, "matches": "1.2", "credit": 1}
+      ],
+      "matches": [
+        {"concern": 1, "credit": 1, "note": ""}
+      ]
+    },
+    {
+      "id": "F2",
+      "location": "acq4/devices/Camera/Camera.py:831-850, 865-903, 1012-1085",
+      "problem": "The exposure on-edge rule (_ExposureEdges) and the precise-timing condition (_preciseTimingApplies) re-implement _computeFrameTimes' logic with nothing tying the copies together, and the _ExposureEdges docstring misdescribes frameTimes' off-edge rule (exd < 0.5 matches almost every sample, harmless only because offTimes is unused).",
+      "importance": 3,
+      "difficulty": null,
+      "action": "fix",
+      "solutions": [
+        {"summary": "Extract one module-level on-edge helper (with startsHigh handling) used by both _computeFrameTimes and _ExposureEdges.update.", "effort": null, "matches": "17.1", "credit": 1},
+        {"summary": "Have _computeFrameTimes decide precision through the same predicate as _preciseTimingApplies.", "effort": null, "matches": "25.1", "credit": 1},
+        {"summary": "Correct the _ExposureEdges docstring and add a note in _computeFrameTimes that the partial gate must change with it.", "effort": null, "matches": "17.2", "credit": 1}
+      ],
+      "matches": [
+        {"concern": 17, "credit": 1, "note": ""},
+        {"concern": 25, "credit": 1, "note": ""},
+        {"concern": 20, "credit": 1, "note": "States that exd < 0.5 matches almost every sample and offTimes feeds nothing used, as a side point."}
+      ]
+    },
+    {
+      "id": "F3",
+      "location": "acq4/devices/Camera/Camera.py:1046-1056, 1073-1077",
+      "problem": "On an early partial, frameTimes() emits RuntimeWarnings from the unused offTimes/txLen/expLen means and a 0/0 framePeriod with one frame and one on-edge, and the tests hide this with an autouse RuntimeWarning filter.",
+      "importance": 2,
+      "difficulty": null,
+      "action": "fix",
+      "solutions": [
+        {"summary": "Delete the unused offTimes/txLen/expLen lines.", "effort": null, "matches": "20.1", "credit": 1},
+        {"summary": "Compute the fallback framePeriod only when len(times) > 1 and remove the _quietMeans fixture.", "effort": null, "matches": "23.1", "credit": 0.5}
+      ],
+      "matches": [
+        {"concern": 23, "credit": 1, "note": ""},
+        {"concern": 20, "credit": 1, "note": ""}
+      ]
+    },
+    {
+      "id": "F4",
+      "location": "acq4/devices/Camera/Camera.py:809-811",
+      "problem": "partialResult() detects fixed-count mode by probing the future for peekAtResult instead of using the explicit fixedFrameCount condition that settleSpecs() already uses.",
+      "importance": 2,
+      "difficulty": null,
+      "action": "fix",
+      "solutions": [
+        {"summary": "Use self.fixedFrameCount is None to decide whether to call peekAtResult().", "effort": null, "matches": "29.1", "credit": 1}
+      ],
+      "matches": [
+        {"concern": 29, "credit": 1, "note": ""}
+      ]
+    },
+    {
+      "id": "F5",
+      "location": "acq4/devices/Camera/Camera.py:764-791",
+      "problem": "If DAQGenericTask.getResult() raises (including the PR's new raise paths), the frame future is not stopped and the camera is not restored to its pre-task run state.",
+      "importance": 2,
+      "difficulty": null,
+      "action": "fix",
+      "solutions": [
+        {"summary": "Move the future stop and camera restore block into a try/finally around the result assembly.", "effort": null, "matches": "31.1", "credit": 1}
+      ],
+      "matches": [
+        {"concern": 31, "credit": 1, "note": ""}
+      ]
+    },
+    {
+      "id": "F6",
+      "location": "acq4/devices/Camera/Camera.py:818-829",
+      "problem": "The frames delay reported by settleSpecs omits exposure duration and arrival/transfer latency, so TaskRunner shows an expected lag that is too small.",
+      "importance": 2,
+      "difficulty": null,
+      "action": "fix",
+      "solutions": [
+        {"summary": "Add the commanded exposure time to the precise-mode delay and reword the reason text.", "effort": null, "matches": "30.2", "credit": 0.5}
+      ],
+      "matches": [
+        {"concern": 30, "credit": 1, "note": ""}
+      ]
+    },
+    {
+      "id": "F7",
+      "location": "acq4/devices/Camera/Camera.py:629-632, 646",
+      "problem": "resultObj, _resultComplete and _exposureEdges are not reset in configure(), so re-executing the same CameraTask returns the previous run's completed result.",
+      "importance": 2,
+      "difficulty": null,
+      "action": "fix",
+      "solutions": [
+        {"summary": "Reset resultObj, _resultComplete and _exposureEdges in configure().", "effort": null, "matches": "6.1", "credit": 1}
+      ],
+      "matches": [
+        {"concern": 6, "credit": 1, "note": ""}
+      ]
+    }
+  ]
+}

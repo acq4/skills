@@ -1,0 +1,78 @@
+{
+  "findings": [
+    {
+      "id": "F1",
+      "location": "acq4/devices/Camera/Camera.py:774-785",
+      "problem": "When final frames do not extend the published partial, getResult() logs a warning and returns a new CameraTaskResult, leaving partial holders with an object that never completes, contrary to the PR's loud-failure contract; a test enshrines it.",
+      "importance": 3,
+      "difficulty": null,
+      "action": "ask_human",
+      "solutions": [
+        {"summary": "Raise after logging, as the DAQ path does.", "effort": null, "matches": "1.1", "credit": 1},
+        {"summary": "If a new object is intended, mark the abandoned partial complete or flag it, and document the camera as the exception.", "effort": null, "matches": null}
+      ],
+      "matches": [
+        {"concern": 1, "credit": 1, "note": ""}
+      ]
+    },
+    {
+      "id": "F2",
+      "location": "acq4/devices/Camera/Camera.py:1046-1050",
+      "problem": "The unused txLen/expLen (and offTimes) computations in _computeFrameTimes now run on early partials, emitting empty-slice RuntimeWarnings that the new test suppresses rather than fixes.",
+      "importance": 3,
+      "difficulty": null,
+      "action": "fix",
+      "solutions": [
+        {"summary": "Delete the unused txLen/expLen and offTimes computations and drop the test's warning suppression.", "effort": null, "matches": "20.1", "credit": 1}
+      ],
+      "matches": [
+        {"concern": 20, "credit": 1, "note": "Names the dead offTimes/txLen/expLen block and proposes deleting it; the buggy < 0.5 rule part is raised in F3."},
+        {"concern": 23, "credit": 0.5, "note": "Same symptom (RuntimeWarnings on early partials, hidden by the test's RuntimeWarning suppression), but attributes it to expLen's empty slice rather than framePeriod's 0/0 division at 1073-1077."}
+      ]
+    },
+    {
+      "id": "F3",
+      "location": "acq4/devices/Camera/Camera.py:866-871, 892-895, 1043",
+      "problem": "_ExposureEdges' docstring claims it follows frameTimes()' edge rule, but its off-edge rule (< -0.5) differs from frameTimes()' (< 0.5), so the two coupled implementations can drift silently and the tests only compare pulse counts.",
+      "importance": 2,
+      "difficulty": null,
+      "action": "fix",
+      "solutions": [
+        {"summary": "Reword the docstring: on-edges follow frameTimes()' rule; off-edges only decide pulse completion.", "effort": null, "matches": "17.2", "credit": 1},
+        {"summary": "Have frameTimes() and _ExposureEdges share one on-edge helper.", "effort": null, "matches": "17.1", "credit": 1}
+      ],
+      "matches": [
+        {"concern": 17, "credit": 1, "note": ""},
+        {"concern": 20, "credit": 0.5, "note": "Names the pre-existing exd < 0.5 bug in frameTimes() in passing, but not that the resulting off-edges are unused."}
+      ]
+    },
+    {
+      "id": "F4",
+      "location": "acq4/devices/Camera/Camera.py:933-946",
+      "problem": "In _updatePartial, `changed = daqResult is not self._daqResult` is always False after the first partial because the DAQ result is filled in place, so cache correctness rests on an unstated invariant that settled frames depend only on settled exposure samples.",
+      "importance": 2,
+      "difficulty": null,
+      "action": "fix",
+      "solutions": [
+        {"summary": "Drop the identity check, invalidate only on frame growth, and comment the invariant.", "effort": null, "matches": "9.1", "credit": 1}
+      ],
+      "matches": [
+        {"concern": 9, "credit": 1, "note": ""}
+      ]
+    },
+    {
+      "id": "F5",
+      "location": "acq4/devices/Camera/Camera.py:830-837, 1052-1059",
+      "problem": "_preciseTimingApplies() duplicates the trigger-mode branch condition inside _computeFrameTimes(), so a change to one without the other would publish frames as settled with the wrong timing source.",
+      "importance": 2,
+      "difficulty": null,
+      "action": "fix",
+      "solutions": [
+        {"summary": "Have _computeFrameTimes() call _preciseTimingApplies() or a shared predicate for its triggered-mode branch.", "effort": null, "matches": "25.1", "credit": 1}
+      ],
+      "matches": [
+        {"concern": 25, "credit": 1, "note": ""}
+      ]
+    }
+  ]
+}

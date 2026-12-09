@@ -1,0 +1,1514 @@
+{
+  "opus-high-combined-r1": {
+    "scores": {
+      "weighted_recall": {
+        "value": 0.24242424242424243,
+        "numerator": 24.0,
+        "denominator": 99
+      },
+      "missed_must_catch": [
+        2,
+        11,
+        13,
+        15
+      ],
+      "zero_violations": {
+        "concerns": [],
+        "solutions": []
+      },
+      "over_action": [
+        23
+      ],
+      "under_action": [],
+      "solution_quality": {
+        "mean": 0.8333333333333334,
+        "per_concern": {
+          "1": 1.0,
+          "3": 0.0,
+          "14": 1.0,
+          "17": 1.0,
+          "25": 1.0,
+          "29": 1.0
+        },
+        "not_top_rated": [
+          3
+        ]
+      },
+      "calibration": {
+        "importance": {
+          "mae": 1.6,
+          "bias": -1.2,
+          "pairs": [
+            [
+              3,
+              4
+            ],
+            [
+              3,
+              5
+            ],
+            [
+              2,
+              5
+            ],
+            [
+              2,
+              1
+            ],
+            [
+              2,
+              3
+            ]
+          ]
+        },
+        "difficulty": {
+          "mae": null,
+          "bias": null,
+          "pairs": []
+        },
+        "effort": {
+          "mae": null,
+          "bias": null,
+          "pairs": []
+        }
+      },
+      "recall_by_difficulty": {
+        "1": {
+          "caught": 0.0,
+          "total": 5
+        },
+        "2": {
+          "caught": 2.0,
+          "total": 8
+        },
+        "3": {
+          "caught": 1.5,
+          "total": 5
+        },
+        "4": {
+          "caught": 3.0,
+          "total": 9
+        }
+      },
+      "recall_by_importance": {
+        "0": {
+          "caught": 0.0,
+          "total": 3
+        },
+        "1": {
+          "caught": 1.0,
+          "total": 5
+        },
+        "2": {
+          "caught": 0.0,
+          "total": 4
+        },
+        "3": {
+          "caught": 3.0,
+          "total": 14
+        },
+        "4": {
+          "caught": 2.5,
+          "total": 8
+        },
+        "5": {
+          "caught": 1.0,
+          "total": 5
+        }
+      },
+      "unmatched": [
+        "F6"
+      ],
+      "n_findings": 6,
+      "failed": true
+    },
+    "usage": {
+      "input": 34,
+      "cache_creation": 76181,
+      "cache_read": 1462656,
+      "output": 21986,
+      "requests": 17,
+      "models": [
+        "claude-opus-5-5"
+      ],
+      "efforts": [
+        "high"
+      ]
+    }
+  },
+  "opus-high-split-r1": {
+    "scores": {
+      "weighted_recall": {
+        "value": 0.42424242424242425,
+        "numerator": 42.0,
+        "denominator": 99
+      },
+      "missed_must_catch": [
+        11
+      ],
+      "zero_violations": {
+        "concerns": [],
+        "solutions": []
+      },
+      "over_action": [
+        6,
+        19
+      ],
+      "under_action": [
+        2
+      ],
+      "solution_quality": {
+        "mean": 0.6628205128205129,
+        "per_concern": {
+          "1": 1.0,
+          "2": 0.0,
+          "6": 0.6666666666666666,
+          "13": 0.2,
+          "15": 0.0,
+          "17": 1.0,
+          "18": 0.75,
+          "25": 1.0,
+          "26": 0.0,
+          "29": 1.0,
+          "30": 1.0,
+          "31": 1.0,
+          "36": 1.0
+        },
+        "not_top_rated": [
+          2,
+          6,
+          13,
+          15,
+          18,
+          26
+        ]
+      },
+      "calibration": {
+        "importance": {
+          "mae": 0.8888888888888888,
+          "bias": -0.6666666666666666,
+          "pairs": [
+            [
+              3,
+              4
+            ],
+            [
+              2,
+              2
+            ],
+            [
+              3,
+              3
+            ],
+            [
+              2,
+              3
+            ],
+            [
+              1,
+              1
+            ],
+            [
+              4,
+              5
+            ],
+            [
+              3,
+              2
+            ],
+            [
+              2,
+              3
+            ],
+            [
+              2,
+              5
+            ]
+          ]
+        },
+        "difficulty": {
+          "mae": null,
+          "bias": null,
+          "pairs": []
+        },
+        "effort": {
+          "mae": null,
+          "bias": null,
+          "pairs": []
+        }
+      },
+      "recall_by_difficulty": {
+        "1": {
+          "caught": 2.0,
+          "total": 5
+        },
+        "2": {
+          "caught": 2.0,
+          "total": 8
+        },
+        "3": {
+          "caught": 2.0,
+          "total": 5
+        },
+        "4": {
+          "caught": 5.0,
+          "total": 9
+        }
+      },
+      "recall_by_importance": {
+        "0": {
+          "caught": 0.0,
+          "total": 3
+        },
+        "1": {
+          "caught": 2.0,
+          "total": 5
+        },
+        "2": {
+          "caught": 2.0,
+          "total": 4
+        },
+        "3": {
+          "caught": 5.0,
+          "total": 14
+        },
+        "4": {
+          "caught": 3.0,
+          "total": 8
+        },
+        "5": {
+          "caught": 3.0,
+          "total": 5
+        }
+      },
+      "unmatched": [],
+      "n_findings": 10,
+      "failed": true
+    },
+    "usage": {
+      "input": 62,
+      "cache_creation": 141518,
+      "cache_read": 2532015,
+      "output": 40548,
+      "requests": 31,
+      "models": [
+        "claude-opus-5-5"
+      ],
+      "efforts": [
+        "high"
+      ]
+    }
+  },
+  "opus-medium-combined-r1": {
+    "scores": {
+      "weighted_recall": {
+        "value": 0.1919191919191919,
+        "numerator": 19.0,
+        "denominator": 99
+      },
+      "missed_must_catch": [
+        2,
+        11,
+        13,
+        15
+      ],
+      "zero_violations": {
+        "concerns": [],
+        "solutions": []
+      },
+      "over_action": [
+        23
+      ],
+      "under_action": [],
+      "solution_quality": {
+        "mean": 1.0,
+        "per_concern": {
+          "1": 1.0,
+          "9": 1.0,
+          "17": 1.0,
+          "25": 1.0
+        },
+        "not_top_rated": []
+      },
+      "calibration": {
+        "importance": {
+          "mae": 1.4,
+          "bias": -1.4,
+          "pairs": [
+            [
+              3,
+              4
+            ],
+            [
+              3,
+              3
+            ],
+            [
+              2,
+              5
+            ],
+            [
+              2,
+              3
+            ],
+            [
+              2,
+              4
+            ]
+          ]
+        },
+        "difficulty": {
+          "mae": null,
+          "bias": null,
+          "pairs": []
+        },
+        "effort": {
+          "mae": null,
+          "bias": null,
+          "pairs": []
+        }
+      },
+      "recall_by_difficulty": {
+        "1": {
+          "caught": 0.0,
+          "total": 5
+        },
+        "2": {
+          "caught": 2.0,
+          "total": 8
+        },
+        "3": {
+          "caught": 1.0,
+          "total": 5
+        },
+        "4": {
+          "caught": 2.0,
+          "total": 9
+        }
+      },
+      "recall_by_importance": {
+        "0": {
+          "caught": 0.0,
+          "total": 3
+        },
+        "1": {
+          "caught": 0.5,
+          "total": 5
+        },
+        "2": {
+          "caught": 0.0,
+          "total": 4
+        },
+        "3": {
+          "caught": 2.0,
+          "total": 14
+        },
+        "4": {
+          "caught": 2.0,
+          "total": 8
+        },
+        "5": {
+          "caught": 1.0,
+          "total": 5
+        }
+      },
+      "unmatched": [],
+      "n_findings": 5,
+      "failed": true
+    },
+    "usage": {
+      "input": 18,
+      "cache_creation": 54241,
+      "cache_read": 621245,
+      "output": 11504,
+      "requests": 9,
+      "models": [
+        "claude-opus-5-5"
+      ],
+      "efforts": [
+        "medium"
+      ]
+    }
+  },
+  "opus-medium-split-r1": {
+    "scores": {
+      "weighted_recall": {
+        "value": 0.36363636363636365,
+        "numerator": 36.0,
+        "denominator": 99
+      },
+      "missed_must_catch": [
+        2,
+        11
+      ],
+      "zero_violations": {
+        "concerns": [],
+        "solutions": [
+          "7.1"
+        ]
+      },
+      "over_action": [
+        23
+      ],
+      "under_action": [
+        4
+      ],
+      "solution_quality": {
+        "mean": 0.5363636363636364,
+        "per_concern": {
+          "1": 1.0,
+          "3": 0.0,
+          "4": 0.0,
+          "13": 0.4,
+          "14": 0.5,
+          "15": 0.0,
+          "17": 1.0,
+          "25": 1.0,
+          "26": 0.0,
+          "29": 1.0,
+          "33": 1.0
+        },
+        "not_top_rated": [
+          3,
+          4,
+          13,
+          14,
+          15,
+          26
+        ]
+      },
+      "calibration": {
+        "importance": {
+          "mae": 1.1111111111111112,
+          "bias": -0.6666666666666666,
+          "pairs": [
+            [
+              4,
+              4
+            ],
+            [
+              2,
+              1
+            ],
+            [
+              2,
+              2
+            ],
+            [
+              4,
+              5
+            ],
+            [
+              3,
+              4
+            ],
+            [
+              2,
+              3
+            ],
+            [
+              3,
+              5
+            ],
+            [
+              2,
+              1
+            ],
+            [
+              1,
+              4
+            ]
+          ]
+        },
+        "difficulty": {
+          "mae": null,
+          "bias": null,
+          "pairs": []
+        },
+        "effort": {
+          "mae": null,
+          "bias": null,
+          "pairs": []
+        }
+      },
+      "recall_by_difficulty": {
+        "1": {
+          "caught": 1.0,
+          "total": 5
+        },
+        "2": {
+          "caught": 2.0,
+          "total": 8
+        },
+        "3": {
+          "caught": 1.0,
+          "total": 5
+        },
+        "4": {
+          "caught": 5.0,
+          "total": 9
+        }
+      },
+      "recall_by_importance": {
+        "0": {
+          "caught": 0.0,
+          "total": 3
+        },
+        "1": {
+          "caught": 2.0,
+          "total": 5
+        },
+        "2": {
+          "caught": 1.0,
+          "total": 4
+        },
+        "3": {
+          "caught": 2.5,
+          "total": 14
+        },
+        "4": {
+          "caught": 4.0,
+          "total": 8
+        },
+        "5": {
+          "caught": 2.5,
+          "total": 5
+        }
+      },
+      "unmatched": [],
+      "n_findings": 9,
+      "failed": true
+    },
+    "usage": {
+      "input": 46,
+      "cache_creation": 108975,
+      "cache_read": 1724002,
+      "output": 23312,
+      "requests": 23,
+      "models": [
+        "claude-opus-5-5"
+      ],
+      "efforts": [
+        "medium"
+      ]
+    }
+  },
+  "opus-xhigh-combined-r1": {
+    "scores": {
+      "weighted_recall": {
+        "value": 0.2222222222222222,
+        "numerator": 22.0,
+        "denominator": 99
+      },
+      "missed_must_catch": [
+        2,
+        11,
+        13,
+        15
+      ],
+      "zero_violations": {
+        "concerns": [],
+        "solutions": []
+      },
+      "over_action": [
+        6,
+        23
+      ],
+      "under_action": [],
+      "solution_quality": {
+        "mean": 0.8571428571428571,
+        "per_concern": {
+          "1": 1.0,
+          "6": 0.6666666666666666,
+          "17": 1.0,
+          "25": 1.0,
+          "29": 1.0,
+          "30": 0.3333333333333333,
+          "31": 1.0
+        },
+        "not_top_rated": [
+          6,
+          30
+        ]
+      },
+      "calibration": {
+        "importance": {
+          "mae": 0.8571428571428571,
+          "bias": -0.5714285714285714,
+          "pairs": [
+            [
+              3,
+              4
+            ],
+            [
+              3,
+              5
+            ],
+            [
+              2,
+              1
+            ],
+            [
+              2,
+              3
+            ],
+            [
+              2,
+              3
+            ],
+            [
+              2,
+              2
+            ],
+            [
+              2,
+              2
+            ]
+          ]
+        },
+        "difficulty": {
+          "mae": null,
+          "bias": null,
+          "pairs": []
+        },
+        "effort": {
+          "mae": null,
+          "bias": null,
+          "pairs": []
+        }
+      },
+      "recall_by_difficulty": {
+        "1": {
+          "caught": 0.0,
+          "total": 5
+        },
+        "2": {
+          "caught": 2.0,
+          "total": 8
+        },
+        "3": {
+          "caught": 1.0,
+          "total": 5
+        },
+        "4": {
+          "caught": 3.0,
+          "total": 9
+        }
+      },
+      "recall_by_importance": {
+        "0": {
+          "caught": 0.0,
+          "total": 3
+        },
+        "1": {
+          "caught": 1.0,
+          "total": 5
+        },
+        "2": {
+          "caught": 2.0,
+          "total": 4
+        },
+        "3": {
+          "caught": 3.0,
+          "total": 14
+        },
+        "4": {
+          "caught": 2.0,
+          "total": 8
+        },
+        "5": {
+          "caught": 1.0,
+          "total": 5
+        }
+      },
+      "unmatched": [],
+      "n_findings": 7,
+      "failed": true
+    },
+    "usage": {
+      "input": 56,
+      "cache_creation": 135495,
+      "cache_read": 3104075,
+      "output": 47006,
+      "requests": 28,
+      "models": [
+        "claude-opus-5-5"
+      ],
+      "efforts": [
+        "xhigh"
+      ]
+    }
+  },
+  "opus-xhigh-split-r1": {
+    "scores": {
+      "weighted_recall": {
+        "value": 0.41919191919191917,
+        "numerator": 41.5,
+        "denominator": 99
+      },
+      "missed_must_catch": [
+        15
+      ],
+      "zero_violations": {
+        "concerns": [],
+        "solutions": []
+      },
+      "over_action": [
+        6,
+        19,
+        23
+      ],
+      "under_action": [],
+      "solution_quality": {
+        "mean": 0.8402777777777778,
+        "per_concern": {
+          "1": 1.0,
+          "2": 0.75,
+          "3": 1.0,
+          "6": 0.6666666666666666,
+          "11": 1.0,
+          "13": 0.0,
+          "17": 1.0,
+          "25": 1.0,
+          "29": 1.0,
+          "30": 0.6666666666666666,
+          "31": 1.0,
+          "36": 1.0
+        },
+        "not_top_rated": [
+          2,
+          6,
+          13,
+          30
+        ]
+      },
+      "calibration": {
+        "importance": {
+          "mae": 1.1,
+          "bias": -1.1,
+          "pairs": [
+            [
+              3,
+              4
+            ],
+            [
+              2,
+              3
+            ],
+            [
+              2,
+              2
+            ],
+            [
+              3,
+              5
+            ],
+            [
+              4,
+              5
+            ],
+            [
+              3,
+              5
+            ],
+            [
+              3,
+              3
+            ],
+            [
+              2,
+              2
+            ],
+            [
+              2,
+              3
+            ],
+            [
+              2,
+              5
+            ]
+          ]
+        },
+        "difficulty": {
+          "mae": null,
+          "bias": null,
+          "pairs": []
+        },
+        "effort": {
+          "mae": null,
+          "bias": null,
+          "pairs": []
+        }
+      },
+      "recall_by_difficulty": {
+        "1": {
+          "caught": 1.0,
+          "total": 5
+        },
+        "2": {
+          "caught": 3.0,
+          "total": 8
+        },
+        "3": {
+          "caught": 2.0,
+          "total": 5
+        },
+        "4": {
+          "caught": 4.5,
+          "total": 9
+        }
+      },
+      "recall_by_importance": {
+        "0": {
+          "caught": 0.0,
+          "total": 3
+        },
+        "1": {
+          "caught": 1.5,
+          "total": 5
+        },
+        "2": {
+          "caught": 2.0,
+          "total": 4
+        },
+        "3": {
+          "caught": 4.0,
+          "total": 14
+        },
+        "4": {
+          "caught": 3.0,
+          "total": 8
+        },
+        "5": {
+          "caught": 3.5,
+          "total": 5
+        }
+      },
+      "unmatched": [
+        "F1"
+      ],
+      "n_findings": 11,
+      "failed": true
+    },
+    "usage": {
+      "input": 140,
+      "cache_creation": 282401,
+      "cache_read": 8303214,
+      "output": 110844,
+      "requests": 70,
+      "models": [
+        "claude-opus-5-5"
+      ],
+      "efforts": [
+        "xhigh"
+      ]
+    }
+  },
+  "sonnet-high-combined-r1": {
+    "scores": {
+      "weighted_recall": {
+        "value": 0.17676767676767677,
+        "numerator": 17.5,
+        "denominator": 99
+      },
+      "missed_must_catch": [
+        2,
+        11,
+        13,
+        15
+      ],
+      "zero_violations": {
+        "concerns": [],
+        "solutions": []
+      },
+      "over_action": [
+        6
+      ],
+      "under_action": [],
+      "solution_quality": {
+        "mean": 0.9047619047619048,
+        "per_concern": {
+          "1": 1.0,
+          "6": 0.6666666666666666,
+          "17": 1.0,
+          "25": 1.0,
+          "29": 1.0,
+          "30": 0.6666666666666666,
+          "33": 1.0
+        },
+        "not_top_rated": [
+          6,
+          30
+        ]
+      },
+      "calibration": {
+        "importance": {
+          "mae": 1.0,
+          "bias": -1.0,
+          "pairs": [
+            [
+              3,
+              4
+            ],
+            [
+              2,
+              5
+            ],
+            [
+              2,
+              2
+            ],
+            [
+              2,
+              2
+            ],
+            [
+              1,
+              3
+            ],
+            [
+              2,
+              2
+            ]
+          ]
+        },
+        "difficulty": {
+          "mae": null,
+          "bias": null,
+          "pairs": []
+        },
+        "effort": {
+          "mae": null,
+          "bias": null,
+          "pairs": []
+        }
+      },
+      "recall_by_difficulty": {
+        "1": {
+          "caught": 0.0,
+          "total": 5
+        },
+        "2": {
+          "caught": 2.0,
+          "total": 8
+        },
+        "3": {
+          "caught": 0.5,
+          "total": 5
+        },
+        "4": {
+          "caught": 2.0,
+          "total": 9
+        }
+      },
+      "recall_by_importance": {
+        "0": {
+          "caught": 0.0,
+          "total": 3
+        },
+        "1": {
+          "caught": 0.0,
+          "total": 5
+        },
+        "2": {
+          "caught": 3.0,
+          "total": 4
+        },
+        "3": {
+          "caught": 1.5,
+          "total": 14
+        },
+        "4": {
+          "caught": 2.0,
+          "total": 8
+        },
+        "5": {
+          "caught": 1.0,
+          "total": 5
+        }
+      },
+      "unmatched": [
+        "F7"
+      ],
+      "n_findings": 7,
+      "failed": true
+    },
+    "usage": {
+      "input": 22,
+      "cache_creation": 69925,
+      "cache_read": 848081,
+      "output": 19933,
+      "requests": 11,
+      "models": [
+        "claude-sonnet-5-5"
+      ],
+      "efforts": [
+        "high"
+      ]
+    }
+  },
+  "sonnet-high-split-r1": {
+    "scores": {
+      "weighted_recall": {
+        "value": 0.398989898989899,
+        "numerator": 39.5,
+        "denominator": 99
+      },
+      "missed_must_catch": [
+        2,
+        11,
+        13
+      ],
+      "zero_violations": {
+        "concerns": [
+          37
+        ],
+        "solutions": []
+      },
+      "over_action": [],
+      "under_action": [
+        28
+      ],
+      "solution_quality": {
+        "mean": 0.6726190476190476,
+        "per_concern": {
+          "1": 1.0,
+          "3": 0.0,
+          "5": 1.0,
+          "6": 0.0,
+          "12": 1.0,
+          "15": 0.0,
+          "17": 1.0,
+          "25": 1.0,
+          "26": 0.0,
+          "28": 0.75,
+          "29": 1.0,
+          "30": 0.6666666666666666,
+          "33": 1.0,
+          "37": 1.0
+        },
+        "not_top_rated": [
+          3,
+          6,
+          15,
+          26,
+          28,
+          30
+        ]
+      },
+      "calibration": {
+        "importance": {
+          "mae": 1.0,
+          "bias": -0.8,
+          "pairs": [
+            [
+              3,
+              4
+            ],
+            [
+              2,
+              2
+            ],
+            [
+              2,
+              2
+            ],
+            [
+              2,
+              5
+            ],
+            [
+              2,
+              1
+            ],
+            [
+              4,
+              5
+            ],
+            [
+              3,
+              3
+            ],
+            [
+              3,
+              4
+            ],
+            [
+              2,
+              3
+            ],
+            [
+              2,
+              4
+            ]
+          ]
+        },
+        "difficulty": {
+          "mae": null,
+          "bias": null,
+          "pairs": []
+        },
+        "effort": {
+          "mae": null,
+          "bias": null,
+          "pairs": []
+        }
+      },
+      "recall_by_difficulty": {
+        "1": {
+          "caught": 2.0,
+          "total": 5
+        },
+        "2": {
+          "caught": 2.0,
+          "total": 8
+        },
+        "3": {
+          "caught": 3.0,
+          "total": 5
+        },
+        "4": {
+          "caught": 3.0,
+          "total": 9
+        }
+      },
+      "recall_by_importance": {
+        "0": {
+          "caught": 1.0,
+          "total": 3
+        },
+        "1": {
+          "caught": 1.0,
+          "total": 5
+        },
+        "2": {
+          "caught": 2.5,
+          "total": 4
+        },
+        "3": {
+          "caught": 2.5,
+          "total": 14
+        },
+        "4": {
+          "caught": 5.5,
+          "total": 8
+        },
+        "5": {
+          "caught": 2.0,
+          "total": 5
+        }
+      },
+      "unmatched": [],
+      "n_findings": 12,
+      "failed": true
+    },
+    "usage": {
+      "input": 48,
+      "cache_creation": 122738,
+      "cache_read": 1833136,
+      "output": 31329,
+      "requests": 24,
+      "models": [
+        "claude-sonnet-5-5"
+      ],
+      "efforts": [
+        "high"
+      ]
+    }
+  },
+  "sonnet-medium-combined-r1": {
+    "scores": {
+      "weighted_recall": {
+        "value": 0.2474747474747475,
+        "numerator": 24.5,
+        "denominator": 99
+      },
+      "missed_must_catch": [
+        2,
+        11,
+        13
+      ],
+      "zero_violations": {
+        "concerns": [
+          37
+        ],
+        "solutions": []
+      },
+      "over_action": [],
+      "under_action": [
+        15
+      ],
+      "solution_quality": {
+        "mean": 0.8095238095238095,
+        "per_concern": {
+          "1": 1.0,
+          "15": 0.0,
+          "17": 1.0,
+          "25": 1.0,
+          "29": 0.6666666666666666,
+          "33": 1.0,
+          "37": 1.0
+        },
+        "not_top_rated": [
+          15,
+          29
+        ]
+      },
+      "calibration": {
+        "importance": {
+          "mae": 0.8,
+          "bias": -0.8,
+          "pairs": [
+            [
+              4,
+              4
+            ],
+            [
+              3,
+              5
+            ],
+            [
+              2,
+              3
+            ],
+            [
+              2,
+              3
+            ],
+            [
+              2,
+              2
+            ]
+          ]
+        },
+        "difficulty": {
+          "mae": null,
+          "bias": null,
+          "pairs": []
+        },
+        "effort": {
+          "mae": null,
+          "bias": null,
+          "pairs": []
+        }
+      },
+      "recall_by_difficulty": {
+        "1": {
+          "caught": 0.0,
+          "total": 5
+        },
+        "2": {
+          "caught": 3.0,
+          "total": 8
+        },
+        "3": {
+          "caught": 1.0,
+          "total": 5
+        },
+        "4": {
+          "caught": 2.5,
+          "total": 9
+        }
+      },
+      "recall_by_importance": {
+        "0": {
+          "caught": 1.0,
+          "total": 3
+        },
+        "1": {
+          "caught": 1.0,
+          "total": 5
+        },
+        "2": {
+          "caught": 1.0,
+          "total": 4
+        },
+        "3": {
+          "caught": 3.0,
+          "total": 14
+        },
+        "4": {
+          "caught": 2.0,
+          "total": 8
+        },
+        "5": {
+          "caught": 1.5,
+          "total": 5
+        }
+      },
+      "unmatched": [],
+      "n_findings": 6,
+      "failed": true
+    },
+    "usage": {
+      "input": 12,
+      "cache_creation": 42827,
+      "cache_read": 365511,
+      "output": 8465,
+      "requests": 6,
+      "models": [
+        "claude-sonnet-5-5"
+      ],
+      "efforts": [
+        "medium"
+      ]
+    }
+  },
+  "sonnet-medium-split-r1": {
+    "scores": {
+      "weighted_recall": {
+        "value": 0.2878787878787879,
+        "numerator": 28.5,
+        "denominator": 99
+      },
+      "missed_must_catch": [
+        2,
+        11
+      ],
+      "zero_violations": {
+        "concerns": [
+          37
+        ],
+        "solutions": []
+      },
+      "over_action": [],
+      "under_action": [],
+      "solution_quality": {
+        "mean": 0.5606060606060607,
+        "per_concern": {
+          "1": 1.0,
+          "3": 0.5,
+          "13": 0.0,
+          "15": 1.0,
+          "17": 1.0,
+          "18": 0.0,
+          "25": 1.0,
+          "29": 1.0,
+          "30": 0.6666666666666666,
+          "37": 0.0,
+          "39": 0.0
+        },
+        "not_top_rated": [
+          3,
+          13,
+          18,
+          30,
+          37,
+          39
+        ]
+      },
+      "calibration": {
+        "importance": {
+          "mae": 1.0,
+          "bias": -1.0,
+          "pairs": [
+            [
+              3,
+              4
+            ],
+            [
+              4,
+              5
+            ],
+            [
+              2,
+              2
+            ],
+            [
+              2,
+              5
+            ],
+            [
+              3,
+              4
+            ],
+            [
+              3,
+              4
+            ],
+            [
+              2,
+              2
+            ],
+            [
+              2,
+              3
+            ]
+          ]
+        },
+        "difficulty": {
+          "mae": null,
+          "bias": null,
+          "pairs": []
+        },
+        "effort": {
+          "mae": null,
+          "bias": null,
+          "pairs": []
+        }
+      },
+      "recall_by_difficulty": {
+        "1": {
+          "caught": 0.0,
+          "total": 5
+        },
+        "2": {
+          "caught": 2.0,
+          "total": 8
+        },
+        "3": {
+          "caught": 1.5,
+          "total": 5
+        },
+        "4": {
+          "caught": 3.5,
+          "total": 9
+        }
+      },
+      "recall_by_importance": {
+        "0": {
+          "caught": 1.0,
+          "total": 3
+        },
+        "1": {
+          "caught": 0.0,
+          "total": 5
+        },
+        "2": {
+          "caught": 1.5,
+          "total": 4
+        },
+        "3": {
+          "caught": 2.0,
+          "total": 14
+        },
+        "4": {
+          "caught": 2.5,
+          "total": 8
+        },
+        "5": {
+          "caught": 2.5,
+          "total": 5
+        }
+      },
+      "unmatched": [
+        "F8"
+      ],
+      "n_findings": 9,
+      "failed": true
+    },
+    "usage": {
+      "input": 30,
+      "cache_creation": 95565,
+      "cache_read": 968571,
+      "output": 20038,
+      "requests": 15,
+      "models": [
+        "claude-sonnet-5-5"
+      ],
+      "efforts": [
+        "medium"
+      ]
+    }
+  }
+}

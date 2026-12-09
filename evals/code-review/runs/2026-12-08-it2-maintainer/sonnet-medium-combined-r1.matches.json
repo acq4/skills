@@ -1,0 +1,98 @@
+{
+  "findings": [
+    {
+      "id": "F1",
+      "location": "acq4/devices/Camera/Camera.py:774-783",
+      "problem": "When the final frames do not extend the published partial, getResult() logs a warning and returns a fresh CameraTaskResult, silently breaking the same-object/settled-means-final guarantee for holders of the partial.",
+      "importance": 4,
+      "difficulty": null,
+      "action": "fix",
+      "solutions": [
+        {"summary": "Raise after logging, as the DAQ-level checks do.", "effort": null, "matches": "1.1", "credit": 1},
+        {"summary": "Keep the fallback but flag the result (like partialsFailed) so consumers can tell.", "effort": null, "matches": null}
+      ],
+      "matches": [
+        {"concern": 1, "credit": 1, "note": "Same prefix-mismatch swap and silent new object; does not mention that the case is unreachable."}
+      ]
+    },
+    {
+      "id": "F2",
+      "location": "acq4/devices/Camera/Camera.py:_ExposureEdges, CameraTask._preciseTimingApplies, CameraTaskResult._computeFrameTimes",
+      "problem": "The exposure-edge rule (_ExposureEdges vs _computeFrameTimes) and the precise-timing condition (_preciseTimingApplies vs _computeFrameTimes) are each written twice, the docstring falsely claims the edge rules agree (exd < 0.5 also matches flat samples, feeding only unused txLen/expLen), and nothing forces the copies to stay in step.",
+      "importance": 3,
+      "difficulty": null,
+      "action": "fix",
+      "solutions": [
+        {"summary": "Share one on-edge function between _ExposureEdges and _computeFrameTimes.", "effort": null, "matches": "17.1", "credit": 1},
+        {"summary": "Have _computeFrameTimes call _preciseTimingApplies so the precise-timing predicate lives in one place.", "effort": null, "matches": "25.1", "credit": 1},
+        {"summary": "Correct the _ExposureEdges docstring to what the code does, and add a test comparing completePulses() with the final on-edge count over random chunkings.", "effort": null, "matches": "17.2", "credit": 1}
+      ],
+      "matches": [
+        {"concern": 17, "credit": 1, "note": "Duplicated edge rule, false docstring claim, and risk that settled times drift from final ones."},
+        {"concern": 25, "credit": 1, "note": "Precise-timing condition restated in _preciseTimingApplies and _computeFrameTimes, tied only by a docstring."},
+        {"concern": 20, "credit": 1, "note": "States that exd < 0.5 matches every flat sample and that off times only feed unused txLen/expLen, though it judges this harmless."}
+      ]
+    },
+    {
+      "id": "F3",
+      "location": "acq4/devices/Camera/Camera.py:_computeFrameTimes",
+      "problem": "frameTimes() on a partial scans the whole preallocated exposure row including unwritten samples, and with one settled frame the txLen/expLen means take empty slices and framePeriod divides by zero, producing RuntimeWarnings on every early partial.",
+      "importance": 2,
+      "difficulty": null,
+      "action": "log_friction",
+      "solutions": [
+        {"summary": "Clip the exposure data to the settled samples before edge detection.", "effort": null, "matches": "21.1", "credit": 1},
+        {"summary": "Drop the unused txLen/expLen computation in a separate cleanup.", "effort": null, "matches": "20.1", "credit": 1}
+      ],
+      "matches": [
+        {"concern": 21, "credit": 1, "note": "Partial frameTimes() scans the unsettled tail of the exposure row."},
+        {"concern": 23, "credit": 1, "note": "framePeriod divides by len(times)-1 == 0 on early partials, newly routine; does not mention the test fixture suppressing warnings."},
+        {"concern": 20, "credit": 0.5, "note": "Right place (unused txLen/expLen block) but raised for empty-slice warnings rather than the buggy < 0.5 off-edge rule."}
+      ]
+    },
+    {
+      "id": "F4",
+      "location": "acq4/devices/Camera/Camera.py:CameraTask.partialResult",
+      "problem": "partialResult() returns None on lock contention indistinguishably from no-result-yet, and detects fixed-count mode by getattr duck typing on peekAtResult while still running edge detection for fixed-count tasks.",
+      "importance": 2,
+      "difficulty": null,
+      "action": "ignore",
+      "solutions": [
+        {"summary": "Make peekAtResult part of the future interface so fixed-count futures return [] and the getattr goes away.", "effort": null, "matches": "29.2", "credit": 1},
+        {"summary": "Return the existing result object on contention, creating it before the first try-lock.", "effort": null, "matches": null}
+      ],
+      "matches": [
+        {"concern": 29, "credit": 1, "note": "getattr(..., 'peekAtResult', None) duck typing stands in for fixed-count mode."},
+        {"concern": 15, "credit": 0.5, "note": "Same place (contended try-lock skip in partialResult) but the reason is return-value ambiguity for consumers, not the skipped update leaving no record for debugging."}
+      ]
+    },
+    {
+      "id": "F5",
+      "location": "acq4/devices/Camera/Camera.py:CameraTaskResult.asArray, asMetaArray, _updatePartial",
+      "problem": "Every partial that adds a frame clears the cached array, so a consumer calling asArray()/asMetaArray() per partial re-concatenates all frames, quadratic over a run.",
+      "importance": 2,
+      "difficulty": null,
+      "action": "log_friction",
+      "solutions": [
+        {"summary": "Document in the class docstring that array views of a partial are rebuilt per call and frames() is the cheap accessor.", "effort": null, "matches": "33.2", "credit": 1}
+      ],
+      "matches": [
+        {"concern": 33, "credit": 1, "note": "Same cache-clearing quadratic re-concatenation, noting the dock only uses the newest frame."}
+      ]
+    },
+    {
+      "id": "F6",
+      "location": "acq4/devices/Camera/Camera.py:CameraTaskResult.asArray",
+      "problem": "Moving the asArray return inside the lock fixes a pre-existing read of _arr outside the lock (noted as correct).",
+      "importance": null,
+      "difficulty": null,
+      "action": null,
+      "solutions": [
+        {"summary": "Keep the fix; no change needed.", "effort": null, "matches": "37.1", "credit": 1}
+      ],
+      "matches": [
+        {"concern": 37, "credit": 1, "note": "Listed under 'What looks right'."}
+      ]
+    }
+  ]
+}

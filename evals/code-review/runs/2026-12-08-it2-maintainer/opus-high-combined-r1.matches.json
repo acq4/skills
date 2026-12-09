@@ -1,0 +1,96 @@
+{
+  "findings": [
+    {
+      "id": "F1",
+      "location": "acq4/devices/Camera/Camera.py:764-791, 954-961",
+      "problem": "Camera getResult() logs a warning and returns a new CameraTaskResult when final frames don't extend the partial (leaving partial holders with a never-complete object), and _finish blocks on result.lock with no timeout, contradicting the PR's loud-failure contract that the DAQ ResultAccumulator honours.",
+      "importance": 3,
+      "difficulty": null,
+      "action": "ask_human",
+      "solutions": [
+        {"summary": "Log an error and raise RuntimeError when the final frames are not a prefix of the partial, matching the DAQ path.", "effort": null, "matches": "1.1", "credit": 1},
+        {"summary": "Acquire result.lock in _finish with tryLock(timeout) and raise if it expires.", "effort": null, "matches": "14.1", "credit": 1},
+        {"summary": "If the camera is meant to differ, document it in the getResult() docstring and PR description, and also complete the stale partial object.", "effort": null, "matches": null}
+      ],
+      "matches": [
+        {"concern": 1, "credit": 1, "note": "Same defect: new-object fallback with a warning, partial holders left incomplete, contradicts loud-failure rule; also notes the path is hard to reach because frames are append-only."},
+        {"concern": 14, "credit": 1, "note": "Explicitly raises the unbounded Mutex.lock() wait in _finish versus the DAQ's _FINISH_LOCK_TIMEOUT."},
+        {"concern": 3, "credit": 0.5, "note": "Notes the two device families handle the same failure in opposite ways, but does not raise the structural duplication of ResultAccumulator's partial/final logic in the camera."}
+      ]
+    },
+    {
+      "id": "F2",
+      "location": "acq4/devices/Camera/Camera.py:831-837 vs 1057-1061; 865-900 vs 1038-1046",
+      "problem": "The settle logic hand-copies the exposure-timing rules of _computeFrameTimes (the trigger predicate in _preciseTimingApplies and the on-edge/first-sample rule in _ExposureEdges) with nothing linking them, so a future change to frameTimes() silently breaks 'settled means final'.",
+      "importance": 3,
+      "difficulty": null,
+      "action": "fix",
+      "solutions": [
+        {"summary": "Have both code paths get on-edge indices from one shared function such as _exposureOnEdges(ex_int32, startsHigh), applied incrementally by _ExposureEdges.", "effort": null, "matches": "17.1", "credit": 1},
+        {"summary": "Have _computeFrameTimes and _preciseTimingApplies call one shared trigger predicate helper.", "effort": null, "matches": "25.1", "credit": 1}
+      ],
+      "matches": [
+        {"concern": 17, "credit": 1, "note": "Same defect: _ExposureEdges re-implements frameTimes()' edge rule and a future timing change must find every copy."},
+        {"concern": 25, "credit": 1, "note": "Same defect: _preciseTimingApplies restates the inverted trigger test from _computeFrameTimes with nothing linking them."}
+      ]
+    },
+    {
+      "id": "F3",
+      "location": "acq4/devices/Camera/Camera.py:865-871 vs 1048",
+      "problem": "The _ExposureEdges docstring claims to use frameTimes()' off-edge rule, but frameTimes() uses exd < 0.5 (matching nearly every sample, feeding only dead values) and the complete-pulse criterion is the scanner's own.",
+      "importance": 2,
+      "difficulty": null,
+      "action": "fix",
+      "solutions": [
+        {"summary": "Reword the docstring: only the on-edge and first-sample rules are shared with frameTimes(); the off-edge requirement is the scanner's own completeness criterion.", "effort": null, "matches": "17.2", "credit": 1}
+      ],
+      "matches": [
+        {"concern": 17, "credit": 1, "note": "Raises the disagreement between _ExposureEdges and frameTimes() off-edge rules and the false docstring claim."},
+        {"concern": 20, "credit": 1, "note": "States that frameTimes()' exd < 0.5 off-edge rule matches nearly every sample and its offTimes feed only dead txLen/expLen (cross-referenced to F4)."}
+      ]
+    },
+    {
+      "id": "F4",
+      "location": "acq4/devices/Camera/Camera.py:1048-1055, 1074-1077",
+      "problem": "Partial results now run frameTimes()' dead txLen/expLen computations and a 0/0 framePeriod on early partials, emitting RuntimeWarnings that the new tests hide with a blanket autouse RuntimeWarning suppression fixture.",
+      "importance": 2,
+      "difficulty": null,
+      "action": "fix",
+      "solutions": [
+        {"summary": "Delete the unused txLen/expLen and the offTimes that only feeds them.", "effort": null, "matches": "20.1", "credit": 1},
+        {"summary": "Compute framePeriod from camera times only when len(times) > 1.", "effort": null, "matches": "23.1", "credit": 0.5},
+        {"summary": "Drop the blanket RuntimeWarning suppression fixture from the tests.", "effort": null, "matches": null}
+      ],
+      "matches": [
+        {"concern": 23, "credit": 1, "note": "Same defect: framePeriod divides 0 by 0 on early partials, newly reached by partials, hidden by the autouse RuntimeWarning fixture."},
+        {"concern": 20, "credit": 1, "note": "Raises the dead offTimes/txLen/expLen block; framed via its warnings rather than the buggy < 0.5 rule, which F3 covers."}
+      ]
+    },
+    {
+      "id": "F5",
+      "location": "acq4/devices/Camera/Camera.py:809-811 vs 821-822",
+      "problem": "partialResult() detects fixed-count mode by duck-typing the future's peekAtResult attribute while settleSpecs() keys on fixedFrameCount, so the two can silently disagree.",
+      "importance": 2,
+      "difficulty": null,
+      "action": "fix",
+      "solutions": [
+        {"summary": "Use arrived = [] if self.fixedFrameCount is not None else self._future.peekAtResult().", "effort": null, "matches": "29.1", "credit": 1}
+      ],
+      "matches": [
+        {"concern": 29, "credit": 1, "note": "Same defect: getattr duck-typing on the future instead of branching on fixedFrameCount."}
+      ]
+    },
+    {
+      "id": "F6",
+      "location": "acq4/devices/Camera/Camera.py:925-929, 967-977",
+      "problem": "info()['preciseTiming'] on a partial reports the cached _frameTimesPrecise, which _clearCaches resets to False on each update, so partial consumers see a flipping, wrong value unless frameTimes() was called since.",
+      "importance": 2,
+      "difficulty": null,
+      "action": "fix",
+      "solutions": [
+        {"summary": "In info(), take self.lock and call _computeFrameTimes() before reading _frameTimesPrecise.", "effort": null, "matches": null}
+      ],
+      "matches": []
+    }
+  ]
+}
