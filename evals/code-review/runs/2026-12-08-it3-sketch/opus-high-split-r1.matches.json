@@ -1,0 +1,110 @@
+{
+  "findings": [
+    {
+      "id": "F1",
+      "location": "acq4/devices/Camera/Camera.py:774-785, 949-952",
+      "problem": "When final frames don't extend the published partial, getResult() logs a warning and returns a new CameraTaskResult instead of raising, so holders of the partial keep a never-completed object, contradicting the stated loud-failure rule and the DAQ path; a test locks this in (raised in both the correctness and code-health files).",
+      "importance": 3,
+      "difficulty": null,
+      "action": "ask_human",
+      "solutions": [
+        {"summary": "Log at error level and raise like ResultAccumulator._fail, and update the test.", "effort": null, "matches": "1.1", "credit": 1},
+        {"summary": "If the fallback is deliberate for cameras, document the exception in the getResult docstring and PR description, and mark the abandoned partial so holders can tell.", "effort": null, "matches": null}
+      ],
+      "matches": [
+        {"concern": 1, "credit": 1, "note": ""},
+        {"concern": 3, "credit": 0.5, "note": "Notes that the camera and DAQ producers handle the same contract with opposite failure rules, but not that Camera re-implements ResultAccumulator's partial/final machinery inline."}
+      ]
+    },
+    {
+      "id": "F2",
+      "location": "acq4/devices/Camera/Camera.py:766-791",
+      "problem": "If DAQGenericTask.getResult() raises (now more likely via deliberate RuntimeError paths), the rest of CameraTask.getResult is skipped, so the frame future isn't stopped and the camera isn't restored.",
+      "importance": 2,
+      "difficulty": null,
+      "action": "fix",
+      "solutions": [
+        {"summary": "Wrap the frame wait, _future.stop() and camera restore in a try/finally around the DAQ result.", "effort": null, "matches": "31.1", "credit": 1}
+      ],
+      "matches": [
+        {"concern": 31, "credit": 1, "note": ""}
+      ]
+    },
+    {
+      "id": "F3",
+      "location": "acq4/devices/Camera/Camera.py:818-829, 852",
+      "problem": "settleSpecs()['frames'] in precise mode reports only the exposure channel delay, while frames actually settle only after the pulse's falling edge and frame arrival, so TaskRunner's expected lag is understated.",
+      "importance": 2,
+      "difficulty": null,
+      "action": "fix",
+      "solutions": [
+        {"summary": "Reword the reason text to say frames settle after each exposure pulse ends and its frame arrives.", "effort": null, "matches": "30.1", "credit": 1},
+        {"summary": "Alternatively, add the commanded exposure time from camCmd params to the delay.", "effort": null, "matches": "30.2", "credit": 1}
+      ],
+      "matches": [
+        {"concern": 30, "credit": 1, "note": ""}
+      ]
+    },
+    {
+      "id": "F4",
+      "location": "acq4/devices/Camera/Camera.py:865-903, 839-851, 1036-1055",
+      "problem": "_ExposureEdges is a second, hand-written copy of frameTimes()' edge rule that already disagrees with it (< -0.5 vs < 0.5, plus an off-edge requirement frameTimes doesn't use), while its docstring claims they match, so settled frame times can silently diverge from final ones (raised in both files; the correctness copy covers only the false docstring).",
+      "importance": 4,
+      "difficulty": null,
+      "action": "fix",
+      "solutions": [
+        {"summary": "Extract one on/off-edge detection function used by both _computeFrameTimes and _ExposureEdges.update, and fix the docstring.", "effort": null, "matches": "17.1", "credit": 1},
+        {"summary": "If the off-edge requirement is a deliberate policy, say so in completePulses()' docstring and stop claiming it matches frameTimes().", "effort": null, "matches": "17.2", "credit": 1},
+        {"summary": "Add a test or debug check that settled frame times equal the final frameTimes() values.", "effort": null, "matches": null}
+      ],
+      "matches": [
+        {"concern": 17, "credit": 1, "note": ""},
+        {"concern": 20, "credit": 0.5, "note": "States that frameTimes() uses exd < 0.5 and that offTimes only feeds unused txLen/expLen, but as evidence for the duplication problem; does not ask to delete or fix that block."},
+        {"concern": 19, "credit": 0.5, "note": "Notes the off-edge requirement in completePulses() isn't used by frameTimes() and is an unexplained, more conservative policy, but asks only to document it rather than settling on on-edges."}
+      ]
+    },
+    {
+      "id": "F5",
+      "location": "acq4/devices/Camera/Camera.py:629-632, 646-720, 798-800",
+      "problem": "CameraTask.configure() doesn't reset resultObj, _resultComplete or _exposureEdges, so a re-executed task would return the previous run's result (mostly pre-existing, latent).",
+      "importance": 2,
+      "difficulty": null,
+      "action": "ignore",
+      "solutions": [
+        {"summary": "Reset the three fields at the top of CameraTask.configure().", "effort": null, "matches": "6.1", "credit": 1}
+      ],
+      "matches": [
+        {"concern": 6, "credit": 1, "note": ""}
+      ]
+    },
+    {
+      "id": "F6",
+      "location": "acq4/devices/Camera/Camera.py:831-837, 1057-1067",
+      "problem": "_preciseTimingApplies() restates the trigger-mode test from frameTimes() in inverted form and keys on bufferedChannels rather than the result's exposure column, so settle gating and actual timing can drift apart.",
+      "importance": 3,
+      "difficulty": null,
+      "action": "fix",
+      "solutions": [
+        {"summary": "Put the trigger test in one predicate (e.g. _framesTimedByExposure()) used by both _computeFrameTimes and _preciseTimingApplies.", "effort": null, "matches": "25.1", "credit": 1}
+      ],
+      "matches": [
+        {"concern": 25, "credit": 1, "note": ""},
+        {"concern": 26, "credit": 1, "note": ""}
+      ]
+    },
+    {
+      "id": "F7",
+      "location": "acq4/devices/Camera/Camera.py:809-811, 820-821",
+      "problem": "partialResult() detects fixed-count mode by probing the future for peekAtResult via getattr, though self.fixedFrameCount already says so and settleSpecs uses it.",
+      "importance": 2,
+      "difficulty": null,
+      "action": "fix",
+      "solutions": [
+        {"summary": "Use arrived = [] if self.fixedFrameCount is not None else self._future.peekAtResult() and drop the getattr.", "effort": null, "matches": "29.1", "credit": 1}
+      ],
+      "matches": [
+        {"concern": 29, "credit": 1, "note": ""}
+      ]
+    }
+  ]
+}

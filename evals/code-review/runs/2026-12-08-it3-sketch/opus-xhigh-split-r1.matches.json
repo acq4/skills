@@ -1,0 +1,140 @@
+{
+  "findings": [
+    {
+      "id": "F1",
+      "location": "acq4/devices/Camera/Camera.py:764–791",
+      "problem": "If DAQGenericTask.getResult() raises (now a deliberate loud-failure path), getResult() skips stopping the frame future, restoring the camera, and completing the partial result.",
+      "importance": 2,
+      "difficulty": null,
+      "action": "fix",
+      "solutions": [
+        {"summary": "Wrap frame collection and camera restore in try/finally around the DAQ getResult() call and re-raise.", "effort": null, "matches": "31.1", "credit": 1},
+        {"summary": "Collect frames and stop the future first, then call DAQGenericTask.getResult(), with the restore in a finally.", "effort": null, "matches": "31.1", "credit": 0.5}
+      ],
+      "matches": [{"concern": 31, "credit": 1, "note": ""}]
+    },
+    {
+      "id": "F2",
+      "location": "acq4/devices/Camera/Camera.py:818–829, 901–903",
+      "problem": "The frames settle delay reported by settleSpecs() understates the real lag (omits exposure time and readout in precise mode, reports 0.0 in timestamp mode, and is finite even when frames never settle).",
+      "importance": 2,
+      "difficulty": null,
+      "action": "fix",
+      "solutions": [
+        {"summary": "Add the configured exposure time to the precise-mode delay and name it in reason.", "effort": null, "matches": "30.2", "credit": 0.5},
+        {"summary": "State in reason and SettleSpec docs that the delay is a lower bound.", "effort": null, "matches": "30.1", "credit": 1}
+      ],
+      "matches": [{"concern": 30, "credit": 1, "note": ""}]
+    },
+    {
+      "id": "F3",
+      "location": "acq4/devices/Camera/Camera.py:765, 775–785, 949–952; tests/test_camera_partial_results.py:310–318",
+      "problem": "The unreachable prefix-mismatch fallback in getResult() logs a warning and returns a new CameraTaskResult instead of raising, contradicting the loud-failure contract and ResultAccumulator._fail, and a test locks it in.",
+      "importance": 3,
+      "difficulty": null,
+      "action": "fix",
+      "solutions": [
+        {"summary": "Drop _isPrefixOf(), the fallback and its test; always _finish() the existing object.", "effort": null, "matches": "1.2", "credit": 1},
+        {"summary": "If a guard is wanted, log an error and raise RuntimeError like ResultAccumulator._fail; never return a second object.", "effort": null, "matches": "1.1", "credit": 1},
+        {"summary": "Keep current behaviour but document cameras as the exception in the PR text and getResult docstring.", "effort": null, "matches": null}
+      ],
+      "matches": [{"concern": 1, "credit": 1, "note": ""}]
+    },
+    {
+      "id": "F4",
+      "location": "acq4/devices/Camera/Camera.py:1055, 1074–1077, 793–816",
+      "problem": "frameTimes() emits RuntimeWarnings (empty-slice mean, 0/0 framePeriod) on early partials with one settled frame and pulse.",
+      "importance": 2,
+      "difficulty": null,
+      "action": "fix",
+      "solutions": [
+        {"summary": "Compute expLen only when len(onTimes) > 1 and framePeriod only when len(times) > 1.", "effort": null, "matches": "23.1", "credit": 0.5}
+      ],
+      "matches": [{"concern": 23, "credit": 1, "note": ""}]
+    },
+    {
+      "id": "F5",
+      "location": "acq4/devices/Camera/Camera.py:865–871, 879, 895–897, 901–903, 1048–1055",
+      "problem": "_ExposureEdges waits for each pulse's falling edge although final frame times use only on-edges, adding state and up to one exposure of delay, and its docstring falsely attributes its off-edge rule to frameTimes(), whose exd < 0.5 off-edge test matches every non-rising sample and feeds only unused txLen/expLen.",
+      "importance": 2,
+      "difficulty": null,
+      "action": "fix",
+      "solutions": [
+        {"summary": "Count settled on-edges instead (completePulses returns len(_onEdges)), drop _lastOff and bisect, and correct the docstring.", "effort": null, "matches": "19.1", "credit": 1},
+        {"summary": "If waiting for the falling edge is deliberate, keep it and give that reason in the docstring instead of attributing it to frameTimes().", "effort": null, "matches": "17.2", "credit": 1},
+        {"summary": "Reword the docstring: only the on-edge rule matches frameTimes(); the off-edge test is this class's own stricter rule.", "effort": null, "matches": "17.2", "credit": 1}
+      ],
+      "matches": [
+        {"concern": 19, "credit": 1, "note": ""},
+        {"concern": 17, "credit": 0.5, "note": "Raises only the docstring's false claim of sharing frameTimes()' edge rule, not the duplicated edge logic itself (that is F7)."},
+        {"concern": 20, "credit": 0.5, "note": "Notes that frameTimes()' exd < 0.5 matches every non-rising sample and feeds only unused txLen/expLen, but treats it as context for the docstring and does not ask to delete the dead block."}
+      ]
+    },
+    {
+      "id": "F6",
+      "location": "acq4/devices/Camera/Camera.py:967–977",
+      "problem": "info() returns {} when there are no frames, so validFrames is absent for zero-frame partials and final results.",
+      "importance": 1,
+      "difficulty": null,
+      "action": "ignore",
+      "solutions": [
+        {"summary": "Return {'validFrames': 0} (or document its absence) when there are no frames.", "effort": null, "matches": "12.1", "credit": 1}
+      ],
+      "matches": [{"concern": 12, "credit": 1, "note": ""}]
+    },
+    {
+      "id": "F7",
+      "location": "acq4/devices/Camera/Camera.py:831–850, 865–903, 1036–1046, 1057–1065",
+      "problem": "The settled-frame logic (_preciseTimingApplies, _ExposureEdges, plus a test copy) restates frameTimes()' trigger-mode and on-edge rules, linked only by docstrings, and the exposure check keys on bufferedChannels rather than the result's exposure column.",
+      "importance": 3,
+      "difficulty": null,
+      "action": "fix",
+      "solutions": [
+        {"summary": "In a refactor commit, extract on-edge detection from _computeFrameTimes() into one function used by both frameTimes() and _ExposureEdges.update.", "effort": null, "matches": "17.1", "credit": 1},
+        {"summary": "Have _computeFrameTimes() decide on exposure timing with the same predicate that _settledFrameCount() and settleSpecs() use.", "effort": null, "matches": "25.1", "credit": 1},
+        {"summary": "Move the settled-frame count onto CameraTaskResult next to frameTimes().", "effort": null, "matches": null}
+      ],
+      "matches": [
+        {"concern": 17, "credit": 1, "note": ""},
+        {"concern": 25, "credit": 1, "note": ""},
+        {"concern": 26, "credit": 1, "note": ""}
+      ]
+    },
+    {
+      "id": "F8",
+      "location": "acq4/devices/Camera/Camera.py:809–811, 821–822",
+      "problem": "partialResult() detects fixed-count acquisitions by probing the future for peekAtResult while settleSpecs() uses fixedFrameCount.",
+      "importance": 2,
+      "difficulty": null,
+      "action": "fix",
+      "solutions": [
+        {"summary": "Use arrived = [] if self.fixedFrameCount is not None else self._future.peekAtResult().", "effort": null, "matches": "29.1", "credit": 1}
+      ],
+      "matches": [{"concern": 29, "credit": 1, "note": ""}]
+    },
+    {
+      "id": "F9",
+      "location": "acq4/devices/Camera/Camera.py:630, 766, 785, 799, 804",
+      "problem": "CameraTask._resultComplete duplicates the result's own isComplete() flag.",
+      "importance": 2,
+      "difficulty": null,
+      "action": "fix",
+      "solutions": [
+        {"summary": "Replace the flag with self.resultObj is not None and self.resultObj.isComplete().", "effort": null, "matches": "5.1", "credit": 1}
+      ],
+      "matches": [{"concern": 5, "credit": 1, "note": ""}]
+    },
+    {
+      "id": "F10",
+      "location": "acq4/devices/Camera/Camera.py:918–921, 927–931",
+      "problem": "CameraTaskResult.__init__ repeats the four cache resets in _clearCaches().",
+      "importance": 1,
+      "difficulty": null,
+      "action": "ignore",
+      "solutions": [
+        {"summary": "Call self._clearCaches() from __init__.", "effort": null, "matches": "7.1", "credit": 1}
+      ],
+      "matches": [{"concern": 7, "credit": 1, "note": ""}]
+    }
+  ]
+}

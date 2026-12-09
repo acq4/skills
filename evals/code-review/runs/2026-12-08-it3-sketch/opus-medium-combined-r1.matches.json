@@ -1,0 +1,79 @@
+{
+  "findings": [
+    {
+      "id": "F1",
+      "location": "acq4/devices/Camera/Camera.py:775-785",
+      "problem": "On a prefix mismatch, getResult() logs a warning and returns a new CameraTaskResult instead of raising, leaving holders of the partial with an object that never completes.",
+      "importance": 4,
+      "difficulty": null,
+      "action": "fix",
+      "solutions": [
+        {"summary": "On a prefix mismatch, log an error and raise RuntimeError as ResultAccumulator._fail does, still running camera stop/restart.", "effort": null, "matches": "1.1", "credit": 1},
+        {"summary": "If a fresh object is deliberate, document it and complete or mark failed the stale partial so holders are not left waiting.", "effort": null, "matches": null}
+      ],
+      "matches": [
+        {"concern": 1, "credit": 1, "note": ""}
+      ]
+    },
+    {
+      "id": "F2",
+      "location": "acq4/devices/Camera/Camera.py:766-790",
+      "problem": "When DAQGenericTask.getResult() raises, the frame future is never stopped and the camera stop/restart is skipped, leaving the device in a bad state.",
+      "importance": 3,
+      "difficulty": null,
+      "action": "fix",
+      "solutions": [
+        {"summary": "Stop the future and do the camera stop/restart in a try/finally around DAQ and frame collection, then re-raise.", "effort": null, "matches": "31.1", "credit": 1}
+      ],
+      "matches": [
+        {"concern": 31, "credit": 1, "note": ""}
+      ]
+    },
+    {
+      "id": "F3",
+      "location": "acq4/devices/Camera/Camera.py:865-903, 1036-1049",
+      "problem": "_ExposureEdges re-implements frameTimes()' edge detection incrementally, its docstring wrongly claims the off-edge rule matches, waiting for the off-edge adds needless lag, and the incremental scanning machinery saves little over rescanning the settled prefix.",
+      "importance": 3,
+      "difficulty": null,
+      "action": "fix",
+      "solutions": [
+        {"summary": "Extract one on-edge helper and use it from both _computeFrameTimes and _settledFrameCount.", "effort": null, "matches": "17.1", "credit": 1},
+        {"summary": "Have _settledFrameCount rescan data[row, :nSettled] with the shared helper each partial and drop the stateful _ExposureEdges class.", "effort": null, "matches": "18.1", "credit": 1},
+        {"summary": "Drop the off-edge gate so frames settle once their on-edge is settled.", "effort": null, "matches": "19.1", "credit": 1},
+        {"summary": "At least correct the docstring so it doesn't claim the off-edge rule matches frameTimes(), and add a test running both over the same chunked trace.", "effort": null, "matches": "17.2", "credit": 1}
+      ],
+      "matches": [
+        {"concern": 17, "credit": 1, "note": ""},
+        {"concern": 18, "credit": 1, "note": ""},
+        {"concern": 19, "credit": 1, "note": ""},
+        {"concern": 20, "credit": 0.5, "note": "Identifies that frameTimes()' exd < 0.5 off-edge rule matches any non-rising sample, but only as evidence of divergence from _ExposureEdges; does not say offTimes/txLen/expLen are unused dead code."}
+      ]
+    },
+    {
+      "id": "F4",
+      "location": "acq4/devices/Camera/Camera.py:963-977, 927-931",
+      "problem": "info() and frames() read partial state without taking the result lock, so during a run they can disagree with frameTimes() (stale preciseTiming, mismatched lengths).",
+      "importance": 2,
+      "difficulty": null,
+      "action": "fix",
+      "solutions": [
+        {"summary": "Take self.lock in info() and frames().", "effort": null, "matches": null}
+      ],
+      "matches": []
+    },
+    {
+      "id": "F5",
+      "location": "acq4/devices/Camera/Camera.py:809-811",
+      "problem": "partialResult() detects fixed-count mode by duck-typing the future's peekAtResult attribute instead of using self.fixedFrameCount.",
+      "importance": 2,
+      "difficulty": null,
+      "action": "fix",
+      "solutions": [
+        {"summary": "Use self._future.peekAtResult() if self.fixedFrameCount is None else [].", "effort": null, "matches": "29.1", "credit": 1}
+      ],
+      "matches": [
+        {"concern": 29, "credit": 1, "note": ""}
+      ]
+    }
+  ]
+}

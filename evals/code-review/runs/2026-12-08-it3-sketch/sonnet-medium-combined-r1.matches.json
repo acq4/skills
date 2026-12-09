@@ -1,0 +1,78 @@
+{
+  "findings": [
+    {
+      "id": "F1",
+      "location": "acq4/devices/Camera/Camera.py:775-785",
+      "problem": "When the final frames are not an extension of the published partial, getResult() only warns and returns a new CameraTaskResult, leaving holders of the partial with a stale object, contrary to the loud-failure rule the DAQ side follows.",
+      "importance": 3,
+      "difficulty": null,
+      "action": "ask_human",
+      "solutions": [
+        {"summary": "Raise after logging, as the DAQ result does.", "effort": null, "matches": "1.1", "credit": 1},
+        {"summary": "Keep the fallback but record it in the result info and the task's partialResultErrors so it is visible.", "effort": null, "matches": null}
+      ],
+      "matches": [{"concern": 1, "credit": 1, "note": ""}]
+    },
+    {
+      "id": "F2",
+      "location": "Camera.py:865-908",
+      "problem": "The _ExposureEdges docstring claims it uses frameTimes()' edge rule, but its off-edge test (exd < -0.5) differs from frameTimes()' (exd < 0.5), so the docstring is false.",
+      "importance": 3,
+      "difficulty": null,
+      "action": "fix",
+      "solutions": [
+        {"summary": "Correct the docstring to describe off-edges as a conservative pulse-complete marker rather than frameTimes()' rule.", "effort": null, "matches": "17.2", "credit": 1}
+      ],
+      "matches": [{"concern": 17, "credit": 0.5, "note": "Names the disagreeing off-edge rule and the false docstring, but treats it as a documentation error rather than the hazard of a duplicated edge rule that must be kept in step with frameTimes()."}]
+    },
+    {
+      "id": "F3",
+      "location": "Camera.py:825-835, 1030-1090",
+      "problem": "_preciseTimingApplies restates the 'triggered and exposure present' test that frameTimes() holds inline, and the two check exposure differently (bufferedChannels membership vs hasColumn), so they can drift apart.",
+      "importance": 3,
+      "difficulty": null,
+      "action": "fix",
+      "solutions": [
+        {"summary": "Have _computeFrameTimes call task._preciseTimingApplies() so one predicate decides both timing and settle count.", "effort": null, "matches": "25.1", "credit": 1}
+      ],
+      "matches": [
+        {"concern": 25, "credit": 1, "note": ""},
+        {"concern": 26, "credit": 1, "note": ""}
+      ]
+    },
+    {
+      "id": "F4",
+      "location": "Camera.py:808-812, 812-840",
+      "problem": "partialResult() detects fixed-count mode by probing the future with getattr(peekAtResult) instead of using the known fixedFrameCount, turning a missing method into a silent 'no frames'.",
+      "importance": 2,
+      "difficulty": null,
+      "action": "fix",
+      "solutions": [
+        {"summary": "Branch on self.fixedFrameCount is not None and use [] there, with no getattr.", "effort": null, "matches": "29.1", "credit": 1}
+      ],
+      "matches": [{"concern": 29, "credit": 1, "note": ""}]
+    },
+    {
+      "id": "F5",
+      "location": "Camera.py:960-972",
+      "problem": "CameraTaskResult.info() returns {} when there are no frames, so zero-frame results lack the validFrames key every result is supposed to record.",
+      "importance": 2,
+      "difficulty": null,
+      "action": "fix",
+      "solutions": [
+        {"summary": "Return {\"validFrames\": 0} when there are no frames, if callers tolerate a non-empty dict.", "effort": null, "matches": "12.1", "credit": 0.5}
+      ],
+      "matches": [{"concern": 12, "credit": 1, "note": ""}]
+    },
+    {
+      "id": "F6",
+      "location": "Camera.py:935-948",
+      "problem": "_updatePartial silently drops an update when tryLock on the result fails, which self-heals on the next chunk but can make the last partial's settled count lag.",
+      "importance": 1,
+      "difficulty": null,
+      "action": "ignore",
+      "solutions": [],
+      "matches": [{"concern": 15, "credit": 0.5, "note": "Notes the skip is silent and unmentioned, but frames the cost as a harmless lag in the settled count rather than the lack of any record for debugging."}]
+    }
+  ]
+}

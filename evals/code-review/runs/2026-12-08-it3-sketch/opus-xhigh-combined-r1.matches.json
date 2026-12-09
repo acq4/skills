@@ -1,0 +1,82 @@
+{
+  "findings": [
+    {
+      "id": "F1",
+      "location": "acq4/devices/Camera/Camera.py:775–785, 949–952",
+      "problem": "When the final frames don't extend the published partial, getResult() logs a warning and returns a new CameraTaskResult, breaking the same-object rule and ResultAccumulator's raise behaviour and stranding holders of the partial; the branch is effectively unreachable and a test locks it in.",
+      "importance": 3,
+      "difficulty": null,
+      "action": "ask_human",
+      "solutions": [
+        {"summary": "Log an error and raise RuntimeError, as ResultAccumulator does.", "effort": null, "matches": "1.1", "credit": 1},
+        {"summary": "Keep returning the frames, document the camera exception in the docstring and PR rule, and mark the dropped partial so holders can tell.", "effort": null, "matches": null}
+      ],
+      "matches": [
+        {"concern": 1, "credit": 1, "note": ""}
+      ]
+    },
+    {
+      "id": "F2",
+      "location": "acq4/devices/Camera/Camera.py:831–837, 865–903, 1028–1087",
+      "problem": "The settlement code duplicates frameTimes()' rules: _preciseTimingApplies restates the trigger condition (inverted, keyed on bufferedChannels instead of hasColumn) and _ExposureEdges re-implements the edge detection, so only tests keep 'settled means final' in step.",
+      "importance": 2,
+      "difficulty": null,
+      "action": "fix",
+      "solutions": [
+        {"summary": "Have _computeFrameTimes and the settlement code share one predicate (e.g. a module-level function of camCmd), landed as a refactor commit.", "effort": null, "matches": "25.1", "credit": 1},
+        {"summary": "Log the frameTimes monolith as friction; a single edge-detection helper used by both frameTimes and _ExposureEdges would remove the copy.", "effort": null, "matches": "17.1", "credit": 0.5}
+      ],
+      "matches": [
+        {"concern": 25, "credit": 1, "note": ""},
+        {"concern": 17, "credit": 1, "note": "Raises the duplicated edge detection and silent drift risk; the concrete disagreement is detailed in F3."},
+        {"concern": 26, "credit": 1, "note": "Names the bufferedChannels vs hasColumn difference as part of the hand-maintained duplication."}
+      ]
+    },
+    {
+      "id": "F3",
+      "location": "acq4/devices/Camera/Camera.py:866–903",
+      "problem": "_ExposureEdges makes a frame wait for an off-edge although final frame times use only on-edges, adding state and lag, and its docstring misstates frameTimes()' off-edge rule (frameTimes actually uses exd < 0.5).",
+      "importance": 2,
+      "difficulty": null,
+      "action": "fix",
+      "solutions": [
+        {"summary": "Count settled on-edges only, drop _lastOff and the bisect, and update the falling-edge tests.", "effort": null, "matches": "19.1", "credit": 1},
+        {"summary": "If the off-edge wait is deliberate, explain why in the docstring and stop calling it frameTimes' rule.", "effort": null, "matches": "17.2", "credit": 1}
+      ],
+      "matches": [
+        {"concern": 19, "credit": 1, "note": ""},
+        {"concern": 17, "credit": 0.5, "note": "Covers the disagreement and false docstring claim, but not the duplication/single-helper framing (that is F2)."},
+        {"concern": 20, "credit": 0.5, "note": "Notes that off-edges only feed unused txLen/expLen and that exd < 0.5 matches every non-rising sample, but uses this as evidence about _ExposureEdges rather than asking to fix frameTimes."}
+      ]
+    },
+    {
+      "id": "F4",
+      "location": "acq4/devices/Camera/Camera.py:818–829",
+      "problem": "The 'frames' SettleSpec understates lag (0.0 in camera-timestamp mode, exposure-channel delay only in precise mode), so TaskRunner shows a misleading expected lag and still lists frames as updating when no partials can arrive.",
+      "importance": 2,
+      "difficulty": null,
+      "action": "fix",
+      "solutions": [
+        {"summary": "Add the camera's exposure time to the frames delay in both modes and say so in the reason text.", "effort": null, "matches": "30.2", "credit": 0.5},
+        {"summary": "Have Manager.Task.settleSpecs mark every component as not updating when no device installed a chunk handler.", "effort": null, "matches": null}
+      ],
+      "matches": [
+        {"concern": 30, "credit": 1, "note": ""}
+      ]
+    },
+    {
+      "id": "F5",
+      "location": "acq4/devices/Camera/Camera.py:766–790",
+      "problem": "DAQGenericTask.getResult() can now raise deliberately, and since it runs first with no try/finally, the future stop and camera stop/restart are skipped, leaving the camera in the wrong state.",
+      "importance": 2,
+      "difficulty": null,
+      "action": "fix",
+      "solutions": [
+        {"summary": "Move the future stop and device restore into a finally block.", "effort": null, "matches": "31.1", "credit": 1}
+      ],
+      "matches": [
+        {"concern": 31, "credit": 1, "note": ""}
+      ]
+    }
+  ]
+}

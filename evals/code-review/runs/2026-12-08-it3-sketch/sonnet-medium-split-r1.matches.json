@@ -1,0 +1,102 @@
+{
+  "findings": [
+    {
+      "id": "F1",
+      "location": "acq4/devices/Camera/Camera.py:775-782",
+      "problem": "When final frames do not extend the published partial, getResult() logs a warning and returns a new CameraTaskResult, leaving holders of the partial with a stale object that never completes, contrary to the loud-failure contract.",
+      "importance": 3,
+      "difficulty": null,
+      "action": "ask_human",
+      "solutions": [
+        {"summary": "Raise after logging, as the DAQ side does.", "effort": null, "matches": "1.1", "credit": 1},
+        {"summary": "Keep the fallback and document camera as an exception to the contract.", "effort": null, "matches": null}
+      ],
+      "matches": [{"concern": 1, "credit": 1, "note": "Same defect and reason; also notes the append-only future makes it unlikely."}]
+    },
+    {
+      "id": "F2",
+      "location": "acq4/devices/Camera/Camera.py: CameraTaskResult.info (empty-frames early return)",
+      "problem": "info() returns {} when there are no frames, so the promised validFrames key is missing for zero-frame partials and results.",
+      "importance": 2,
+      "difficulty": null,
+      "action": "fix",
+      "solutions": [
+        {"summary": "Return {\"validFrames\": 0} (and preciseTiming) for the empty case and check callers that test for an empty dict.", "effort": null, "matches": "12.1", "credit": 1}
+      ],
+      "matches": [{"concern": 12, "credit": 1, "note": ""}]
+    },
+    {
+      "id": "F3",
+      "location": "acq4/devices/Camera/Camera.py:865-905 (_ExposureEdges), 1008-1090 (_computeFrameTimes)",
+      "problem": "_ExposureEdges re-implements frameTimes()' exposure edge rule in a second place, its docstring claims the rules are the same, and the off-edge rules already differ (exd < 0.5 vs exd < -0.5), so settled counts and final times can drift apart.",
+      "importance": 3,
+      "difficulty": null,
+      "action": "fix",
+      "solutions": [
+        {"summary": "Extract the edge rule into one helper used by both _computeFrameTimes and _ExposureEdges, and state the off-edge rule once.", "effort": null, "matches": "17.1", "credit": 1},
+        {"summary": "If the off-edge difference is deliberate, correct the _ExposureEdges docstring and add a test pinning both behaviours.", "effort": null, "matches": "17.2", "credit": 1}
+      ],
+      "matches": [{"concern": 17, "credit": 1, "note": "Raised in both lens files (correctness F3 as docstring inaccuracy, code-health F1 as duplication with drift hazard); recorded once from the more complete code-health statement."}]
+    },
+    {
+      "id": "F4",
+      "location": "acq4/devices/Camera/Camera.py: partialResult (acquire(blocking=False) then return self.resultObj)",
+      "problem": "If getResult() holds _partialLock when the reader first calls partialResult(), the non-blocking acquire fails and the reader gets None, so handlers see no camera result for that chunk.",
+      "importance": 1,
+      "difficulty": null,
+      "action": "ignore",
+      "solutions": [
+        {"summary": "Make sure callers treat None as no update this chunk.", "effort": null, "matches": null}
+      ],
+      "matches": [{"concern": 15, "credit": 0.5, "note": "Right place (the non-blocking acquire that skips a partial update), but framed as a None return to handlers rather than the skipped update leaving no trace."}]
+    },
+    {
+      "id": "F5",
+      "location": "acq4/devices/Camera/Camera.py:912-960",
+      "problem": "CameraTaskResult has three paths (constructor complete flag, _updatePartial, _finish) that each set frames, DAQ result, caches and settlement, plus a new-object fallback in getResult() for a case with no stated cause.",
+      "importance": 2,
+      "difficulty": null,
+      "action": "ignore",
+      "solutions": [
+        {"summary": "Fold _updatePartial and _finish into one _update(frames, daqResult, complete).", "effort": null, "matches": "4.1", "credit": 1}
+      ],
+      "matches": [
+        {"concern": 4, "credit": 1, "note": ""},
+        {"concern": 1, "credit": 0.5, "note": "Mentions the _isPrefixOf new-object fallback only as extra surface for a case with no stated cause (a weak form of the unreachable-case point), and calls it defensible as a loud-failure guard rather than flagging that it fails silently."}
+      ]
+    },
+    {
+      "id": "F6",
+      "location": "acq4/devices/Camera/Camera.py:626-632, 797-820, 925-945",
+      "problem": "The partial path adds _partialLock with a try-acquire, _resultComplete and _exposureEdges state, and a tryLock in _updatePartial that silently drops contended updates, working around reader-thread and getResult() access to one mutable result, alongside a getattr feature test of the future's peekAtResult.",
+      "importance": 3,
+      "difficulty": null,
+      "action": "log_friction",
+      "solutions": [
+        {"summary": "Give the frame future a uniform peekAtResult() returning [] for fixed-count acquisitions so the getattr check goes away.", "effort": null, "matches": "29.2", "credit": 1},
+        {"summary": "Record the thread-ownership friction in docs/architecture-friction.md.", "effort": null, "matches": null}
+      ],
+      "matches": [
+        {"concern": 13, "credit": 1, "note": "Names the second lock with non-blocking acquire plus the tryLock that silently skips as a concurrency workaround."},
+        {"concern": 15, "credit": 1, "note": "States that a partial can be dropped silently."},
+        {"concern": 29, "credit": 1, "note": "Flags getattr(self._future, 'peekAtResult', None) as feature-testing the future."},
+        {"concern": 2, "credit": 0.5, "note": "Attributes the locking to the reader thread and getResult() sharing one mutable result, but does not identify the same-object contract as the root cause or question it."}
+      ]
+    },
+    {
+      "id": "F7",
+      "location": "acq4/devices/Camera/Camera.py: asArray() and frameTimes() locking",
+      "problem": "Moving asArray()'s return inside the lock and locking around all of frameTimes() change locking behaviour of existing public methods; they are justified but not called out.",
+      "importance": 1,
+      "difficulty": null,
+      "action": "ignore",
+      "solutions": [
+        {"summary": "Mention them in the PR notes.", "effort": null, "matches": "39.1", "credit": 1}
+      ],
+      "matches": [
+        {"concern": 39, "credit": 1, "note": "Same point: the asArray() lock change is not called out."},
+        {"concern": 37, "credit": 0.5, "note": "Agrees the asArray() change is justified, but as needed for the new partial updates rather than as a fix to a pre-existing return-outside-lock bug."}
+      ]
+    }
+  ]
+}
