@@ -1,16 +1,16 @@
 ---
 name: code-review
-description: Use when asked to review a pull request, a branch or a commit range, or when a supervisor needs findings on a change rated by importance and by how hard they are to fix.
+description: Use when asked to review a pull request, a branch or commit range, the uncommitted changes in a worktree, or when a supervisor needs findings on any change. Report is rated by importance and by how hard they likely are to fix.
 metadata:
-  argument-hint: '[pr-number | base..head]'
+  argument-hint: '[pr-number | base..head | worktree | base diff]'
 allowed-tools: Bash(gh:*) Bash(git fetch:*) Bash(git worktree:*) Bash(git rev-parse:*) Bash(git merge-base:*) Agent Read Grep Glob
 ---
 
 # Code review
 
-You run reviewers over one change, merge what they find, have the findings estimated, and return one report. The reviewers and the estimator are subagents; you organise their work rather than reviewing the code yourself.
+You run reviewers over one change, group what they find, have the findings estimated, and return one report. The reviewers and the estimator are subagents; you organize their work rather than reviewing the code yourself.
 
-The worker skills sit beside this one: `reviewing-code/` (`SKILL.md` for how to review, plus one file per lens) and `estimating-review-effort/`. Give subagents their absolute paths.
+The worker skills sit in: `reviewing-code/` (`SKILL.md` for how to review, plus one file per lens) and `estimating-review-effort/`.
 
 ## 1. Pin the change (pull requests only)
 
@@ -22,7 +22,7 @@ gh pr view <number> --json number,title,body,baseRefName,baseRefOid,headRefName,
 
 Fetch the head (`git fetch origin pull/<number>/head` and the base branch). Use `headRefOid` as the head commit and the merge base of `baseRefOid` and the head (`git merge-base`) as the base commit, so the review covers what the pull request's diff shows. The title and body are the author's stated intent.
 
-Otherwise the caller gives base and head. Resolve both to commits with `git rev-parse`. If either is missing or ambiguous, ask; don't guess a base from the current branch.
+Otherwise, the caller gives base and head, a working worktree, or a base commit/branch and a diff. Resolve any branch to a commit with `git rev-parse`. If insufficient information is given, ask the caller for the rest.
 
 Whichever worktree the reviewers use (the caller's or one you make in step 2), the base commit must be reachable in it. For a pull request, the fetch above ensures this. Otherwise check with `git rev-parse --verify <base>^{commit}` in that worktree and ask the caller if it fails.
 
@@ -44,28 +44,26 @@ Run one `reviewing-code` subagent per lens, all in parallel, in the same message
 bugs.md tests.md performance.md simplicity.md duplication.md architecture.md premises.md maintainability.md
 ```
 
-This default scored best in evaluation. If the caller asks for a lighter review, offer:
+If the caller asks for a lighter or narrower review, offer any of:
 
 - **health-split:** `correctness.md simplicity.md duplication.md architecture.md premises.md maintainability.md`
 - **split:** `correctness.md code-health.md`
 - **combined:** `combined.md`
 
-Choose each reviewer's model and effort from the table below. If the caller gives the change's expected Difficulty (for example, the highest Difficulty from the previous review round), use that row; otherwise use row 5.
+Choose each reviewer's model and model-effort from the table below. If the caller gives the change's expected Effort (for example, the highest expected Effort from the previous review round), use that row; otherwise use row 5.
 
-| Difficulty | Model | Effort |
-| --- | --- | --- |
-| 0 | sonnet | high |
-| 1 | sonnet | high |
-| 2 | sonnet | high |
-| 3 | sonnet | high |
-| 4 | sonnet | high |
-| 5 | sonnet | high |
-
-Every row is sonnet at high effort because no cheaper configuration caught every Importance-5 concern in the evaluation, which covered a single pull request. `evals/code-review/README.md`, in the skills repository that ships these skills, has the evidence.
+| Effort | Model  | Model-Effort |
+|--------|--------|--------------|
+| 0      | sonnet | high         |
+| 1      | sonnet | high         |
+| 2      | sonnet | high         |
+| 3      | opus   | high         |
+| 4      | opus   | high         |
+| 5      | opus   | high         |
 
 Tell each reviewer:
 
-- to follow the `reviewing-code` skill at its directory path, with its lens file name;
+- to follow the `reviewing-code` skill, with its lens name;
 - the worktree path, and that it is read-only;
 - base and head, each by branch name (if any) and commit;
 - the paths in scope and the stated intent, if known;
@@ -81,8 +79,8 @@ Renumber the merged findings F1, F2, … in order of Importance, and their solut
 
 ## 5. Estimate
 
-Run one `estimating-review-effort` subagent on `sonnet` at `medium` effort. Give it the skill's directory path, the merged findings, and the worktree path. If the caller has churn data for the repository, pass the churn file and any human-written risks file too, and tell it whether the `review-risk` command is available, so it can use the risk lookup.
+Run one `estimating-review-effort` subagent with `sonnet` at `medium` model effort. Give it the merged findings, and the worktree path. If the caller has churn data for the repository, pass the churn file and any human-written risks file too, and tell it whether the `review-risk` command is available, so it can use the risk lookup.
 
 ## 6. Report
 
-Return the estimated findings, most important first, in the `reviewing-code` format with Difficulty and Effort added. Above them, name the change (base and head commits), the lenses run and the reviewer model and effort, and any reviewer that failed. Then remove the worktree if you made it (step 2).
+Return the estimated findings, most important first, in the `reviewing-code` format with recommended Effort added. Above them, name the change (base and head commits), the lenses run and the reviewer model and model-effort, and any reviewer that failed. Then remove the worktree if you made it (step 2).
