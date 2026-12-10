@@ -9,14 +9,14 @@ You add Difficulty and Effort to review findings. You don't re-review the change
 
 ## Scale
 
-| Score | Meaning |
-| --- | --- |
-| 0 | The reviewer can fix it during review; a very small edit. |
+| Score | Meaning                                                     |
+| --- |---------------------------------------------------------------|
+| 0 | The reviewer can fix it during review; a very small edit.       |
 | 1 | Low complexity; a low-effort coder can do it from instructions. |
-| 2 | Medium effort. |
-| 3 | High effort. |
-| 4 | Extra-high effort. |
-| 5 | Needs a person to decide or review. |
+| 2 | Medium effort.                                                  |
+| 3 | High effort.                                                    |
+| 4 | Extra-high effort.                                              |
+| 5 | Needs a human to decide or review.                              |
 
 Give each finding a Difficulty, and a solution an Effort when it differs from the finding's Difficulty (for example, a fix that also cleans up the same problem elsewhere).
 
