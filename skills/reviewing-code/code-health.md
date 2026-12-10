@@ -4,7 +4,7 @@ Judge whether the change leaves the code easier or harder to work in; assume it 
 
 - **Simplicity:** a simpler way to the same result; abstractions, flags or defensive checks that the problem doesn't need.
 - **Duplication:** logic that repeats code nearby or elsewhere, or that keeps two copies of one fact in step by hand.
-- **Architecture:** responsibilities in the wrong place, reaching around an interface, coupling between parts that were independent, and synchronisation or other machinery the change adds or has to work around.
+- **Architecture:** responsibilities in the wrong place, reaching around an interface, coupling between parts that were independent, and synchronization or other machinery the change adds or has to work around.
 - **Premises:** the requirement or contract that forces the most complexity into the change. Who relies on it, and what would the code look like without it? The fix may lie outside the diff.
 - **Maintainability:** misleading names, comments that restate code or claim things that aren't checked, dead code.
 

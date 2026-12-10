@@ -44,22 +44,23 @@ Run one `reviewing-code` subagent per lens, all in parallel, in the same message
 bugs.md tests.md performance.md simplicity.md duplication.md architecture.md premises.md maintainability.md
 ```
 
-If the caller asks for a lighter or narrower review, offer any of:
+If the caller asks for a specific lenses, allow any of the default lenses or:
 
 - **health-split:** `correctness.md simplicity.md duplication.md architecture.md premises.md maintainability.md`
+- **correctness-split:** `bugs.md performance.md tests.md`
 - **split:** `correctness.md code-health.md`
 - **combined:** `combined.md`
 
-Choose each reviewer's model and model-effort from the table below. If the caller gives the change's expected Effort (for example, the highest expected Effort from the previous review round), use that row; otherwise use row 5.
+Choose each reviewer's model, model-effort and possibly lens selection from the table below. If the caller gives the change's expected Effort (for example, the highest expected Effort from the previous review round), use that row; otherwise use row 5.
 
-| Effort | Model  | Model-Effort |
-|--------|--------|--------------|
-| 0      | sonnet | high         |
-| 1      | sonnet | high         |
-| 2      | sonnet | high         |
-| 3      | opus   | high         |
-| 4      | opus   | high         |
-| 5      | opus   | high         |
+| Effort | Model  | Model-Effort | Lenses   |
+|--------|--------|--------------|----------|
+| 0      | sonnet | high         | combined |
+| 1      | sonnet | high         | combined |
+| 2      | sonnet | high         | split    |
+| 3      | opus   | high         | default  |
+| 4      | opus   | high         | default  |
+| 5      | opus   | high         | default  |
 
 Tell each reviewer:
 
