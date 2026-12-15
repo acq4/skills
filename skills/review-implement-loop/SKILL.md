@@ -13,26 +13,35 @@ Skills used: `code-review` (which runs `reviewing-code` and `estimating-review-e
 
 Commit locally. Never push or open a pull request until the user says so.
 
+Set every subagent's model and effort explicitly, as the tables here give them; defaults may be lower.
+
 ## The record
 
 Keep one Markdown file for the whole loop, outside the codebase: `$(git rev-parse --git-common-dir)/review-implement-loop/<branch>.md`. It is never committed, and it outlives the session. It becomes the pull request description (step 7), so write it for that reader. Update it as things happen; the per-round breakdown can't be rebuilt afterwards.
 
-- **Intent:** one paragraph: what the change is for and what it must achieve, in the user's terms.
-- **Decisions:** D1, D2, … Each gives the decision; who made it (the user, or an implementer or fixer); the reason, a user's in their own words, quoting conditions such as "but keep it simple"; the options turned down; where it was made (design doc, question in round k, implementer, fixer in round k); and what would reopen it.
-- **Rounds:** for each round, what was reviewed (range, and whether the whole change or fixes only) and at what Effort; then every finding with its Importance, Effort and disposition: fixed (commit), dropped (why), ignored (why), logged as friction, asked (→ Dn).
-- **Churn:** work done and then redone because an answer arrived after fixers had started (step 5).
+- **Intent:** one paragraph: what the change is for and what it must achieve, in the user's terms. Take it from what people said: the request, the issue, the design doc, human review comments. Never take it from an agent's description of its own work.
+- **Decisions:** D1, D2, … Each gives the decision; who made it (the user, you, an implementer or a fixer); the reason, a user's in their own words, quoting conditions such as "but keep it simple"; the options turned down; where it was made (design doc, question in round k, implementer, fixer in round k); and what would reopen it.
+
+  Record a decision only as far as its maker decided it. A user's decision states what they chose, in their words. Anything someone filled in beyond that, such as a name, a call site, an interpretation, or a follow-on the user didn't object to, is its own entry under its own maker (D6a, D6b). Not objecting is not deciding.
+- **Mechanisms:** the components no person asked for, such as a filter, a new field or disposition, or a public API, which the implementer or a fixer added beyond what the Intent and the user's decisions call for. For each, list the rounds and findings it has drawn.
+- **Rounds:** for each round, what was reviewed (range, and whether the whole change or fixes only), with which lenses and at what Effort. Then list every finding with its Importance, Effort and disposition: fixed (commit), dropped (why), ignored (why), logged as friction, asked (→ Dn).
+- **Churn:** work done and then redone, either because an answer arrived after fixers had started (step 5), or because a decision's consequences only surfaced in a later round.
 - **Questions:** open and answered, so their status is always one look away.
 
 ## 1. Start
 
 **From a design doc.** Write the Intent from it and copy its explicit decisions into Decisions. Then list the decisions it makes without saying so: an approach chosen over one mentioned in passing, a requirement given without its reason. A reviewer's premises lens will question those, and without a record the user's reasons are lost. Confirm with the user, through `briefing-decisions`, the ones a reviewer is likely to challenge; record the rest as from the design doc.
 
-Create a branch from the base the user names, or the default branch. Run one implementer subagent (opus, high effort) with the design doc, the record, and the worktree. Tell it to commit in logical steps, not to push, to run the tests covering what it wrote, and to report every choice the design left open. Record those choices as the implementer's decisions; they need no approval unless a reviewer later finds one suspect (step 3). Then review the branch against its base.
+Create a branch from the base the user names, or the default branch. Run one implementer subagent (opus, high effort) with the design doc, the record, and the worktree. Tell it to commit in logical steps, not to push, to run the tests covering what it wrote, and to report every choice the design left open. Record those choices as the implementer's decisions; they need no approval unless a reviewer later finds one suspect (step 3). Add anything it built that the design doesn't call for to Mechanisms. Then review the branch against its base.
 
-**From an existing change.** Pin it as `code-review` step 1 does. Write the Intent from the pull request body and any linked design doc or issue; if that isn't enough to write it, ask the user. The user says where the fixes go; if they haven't, ask:
+**From an existing change.** Pin it as `code-review` step 1 does. Write the Intent from what people said about it. If the only description was written by the agent that made the change, find the request, issue or conversation behind it; if there is none, write the paragraph and ask the user to confirm it. Then list the decisions the change makes without saying so, as for a design doc, and record them as the implementer's: open to review, not settled. Add what it built beyond the Intent to Mechanisms.
+
+The user says where the fixes go; if they haven't, ask:
 
 - **Inline:** commit onto the change's own branch, so the fixes become part of it.
 - **Separate:** commit onto a new branch at the change's head, so the user can review the fixes apart from the original.
+
+A fix may belong in another repository the user controls. Work there on its own branch and worktree, name the dependency in the Intent, and review both ranges from then on.
 
 ## 2. Review
 
@@ -43,15 +52,20 @@ Round 1 reviews the whole change at Effort 5. After that, you choose the range a
 - Review only the fixes (previous round's head to current head, with the whole change named as context) when the round's fixes were local and low Effort.
 - Review the whole change again when a fix had Effort 3 or more, changed an interface or a decision, or when several fixes touched the same area. Fixes interact in ways a fixes-only review misses.
 - Pass the highest Effort among the round's fixes as the expected Effort.
+- After a restructure (a large deletion or move, a new public interface, a changed decision), ask for the premises and architecture lenses on the whole change, on opus, whatever the Effort. Effort measures how hard a fix was, not how much it changed the code's shape.
 
 ## 3. Triage
 
-Take each finding's Action and Effort as advice. For each finding:
+Take each finding's Action and Effort as advice. Note which mechanism each finding is about. For each finding:
 
 - **fix:** goes to step 4 with the solution you choose.
-- **ignore / log_friction:** record why. Friction goes to `docs/architectural_friction.md` at the project root.
+- **ignore / log_friction:** record why. Friction goes to the project's friction log, if it has one (for example `docs/architecture-friction.md`); otherwise ask before creating one.
 - **ask_human, Effort 5, or anything that challenges a decision:** goes to step 5. That includes a reviewer finding an implementer's or fixer's decision suspect. Never settle a finding that reopens a decision yourself.
 - **wrong:** drop it and record why.
+
+When something on the Mechanisms list draws findings in a second round, stop fixing around it. Ask the user whether it should exist, giving its accumulated cost: the rounds and findings it has drawn, and the files it now touches. Each fix around it can be right on its own while the whole grows into machinery nobody asked for. Mechanisms the user asked for draw findings too; those aren't a signal.
+
+A decision's reason can change other dispositions. For example, a user saying two repositories move in lock step makes a cross-repository fix fair game. Revisit the findings it affects.
 
 ## 4. Fix
 
@@ -66,15 +80,17 @@ Batch the findings so that each batch touches its own code; findings in the same
 
 Fixers running in parallel need separate worktrees (one branch per batch, merged afterwards); otherwise run them one after another.
 
-Tell each fixer: the findings in `reviewing-code` format with the chosen solution; the Intent and the decisions they touch; the worktree; to run the tests covering what it changed; to commit with messages naming the findings by round (`R2.F3`); not to push; and to report what it changed, what it chose that the finding left open, and what it couldn't do. Record the choices a later reviewer might question as the fixer's decisions, as in step 1.
+Tell each fixer: the findings in `reviewing-code` format with the chosen solution; the Intent and the decisions they touch; the worktree; to run the tests covering what it changed; to commit with messages naming the findings by round (`R2.F3`); not to push; and to report what it changed, what it chose that the finding left open, and what it couldn't do.
+
+From the report, record as the fixer's decisions the choices a later reviewer might question. Always record a fix that adds a field, enum, exception, disposition or public name, or that touches files outside the finding's locations: it extends what someone built. Add it to Mechanisms if no person asked for it.
 
 ## 5. Questions for the user
 
-Write each question with `briefing-decisions` and ask them one at a time, as soon as triage finds them; don't wait for the round's fixes.
+Write each question with `briefing-decisions` and ask them one at a time, as soon as triage finds them; don't wait for the round's fixes. Word options as what the user decides, not how it will be built. A call site or a name inside an option becomes your decision if the user picks it, not theirs.
 
 While a question is open, fixers keep working on findings that don't depend on it. Findings that plainly depend on the answer wait. If an answer then means redoing work already done (a fix built on an option the user turned down, code the answer makes unnecessary), redo it and add a Churn entry: which question, what was redone, and roughly how much work. Churn tells us whether this skill should hold back more work while waiting. Report it; don't guess at answers to avoid it.
 
-Record each answer as a decision, with the user's reasons and conditions in their words, and pass anything that changes to the fixers concerned.
+Record each answer as a decision, with the user's reasons and conditions in their words, and only as far as they decided it. Pass anything that changes to the fixers concerned.
 
 Whenever you stop to ask or report, say how many questions remain and which are waiting on what. When none remain, say so.
 
@@ -88,7 +104,7 @@ Before handing off, run the project's tests and check everything is committed.
 
 ## 7. Hand off
 
-Report the outcome to the user, including any churn, and offer to push. For separate fixes or design doc work, offer to open a pull request against the original change's branch or the base. For inline fixes, offer to replace the existing pull request's description, folding what it said into the Intent. Use the record as the description, shaped so that only the Intent paragraph shows at first:
+Report the outcome to the user, including any churn, and offer to push. For separate fixes or design doc work, offer to open a pull request against the original change's branch or the base. For inline fixes, offer to replace the existing pull request's description, folding what it said into the Intent. If another repository has changes, offer a pull request there too, and link the two. Use the record as the description, shaped so that only the Intent paragraph shows at first:
 
 ```markdown
 <Intent: one paragraph, enough to understand what the change is for and what it achieves.>
