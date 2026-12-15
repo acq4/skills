@@ -68,6 +68,7 @@ Tell each reviewer:
 - the worktree path, and that it is read-only;
 - base and head, each by branch name (if any) and commit;
 - the paths in scope and the stated intent, if known;
+- the decisions and settled findings, if the caller gave them;
 - a report path outside the worktree to write its findings to, such as `/tmp/review-<random>/<lens>.md`.
 
 A reviewer that writes no report has failed; say so in the final report rather than treating it as "no findings".

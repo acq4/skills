@@ -23,6 +23,20 @@ The estimator's optional risk lookup needs the `review-risk` command: install th
 repository's package (`uv tool install .`, or `uv pip install -e .` in an environment).
 It scores Python code.
 
+## Review-implement loop
+
+[review-implement-loop](skills/review-implement-loop/SKILL.md) implements a design doc, or
+takes an existing change, and loops `code-review` and fixer subagents until review comes back
+clean. Questions only a human can settle are written up with
+[briefing-decisions](skills/briefing-decisions/SKILL.md), and every decision and round of
+findings is kept for the pull request description. It needs the code review skills
+installed alongside it:
+
+```sh
+cp -R skills/review-implement-loop skills/briefing-decisions .claude/skills/
+cp -R skills/review-implement-loop skills/briefing-decisions .agent/skills/
+```
+
 ## Tools
 
 Python tools live in `src/review_tools/` (Python 3.11+, depends on `radon`; tests run

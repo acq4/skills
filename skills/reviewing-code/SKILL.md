@@ -12,6 +12,7 @@ You review one change through one lens and report what you find. Another step es
 - A worktree you can read but must not change.
 - Optionally, the base and head of the change, by branch name and commit. Review exactly `base..head`. With a base but no head, review the current state against `base`. Without base, review only the uncommitted changes.
 - Optionally, the paths in scope and the author's stated intent.
+- Optionally, decisions already made about this change, each with who made it and why, and earlier findings deliberately left alone. Don't raise a human's decision again unless the code shows a cost its reasons didn't account for. Review an implementer's or fixer's decision like the rest of the code. Either way, when you challenge a decision, name it and set Action to `ask_human`. Raise a finding left alone only if its code has changed since.
 - A lens file in this skill directory, which says what to look for.
 
 ## Importance
