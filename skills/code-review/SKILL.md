@@ -22,6 +22,8 @@ gh pr view <number> --json number,title,body,baseRefName,baseRefOid,headRefName,
 
 Fetch the head (`git fetch origin pull/<number>/head` and the base branch). Use `headRefOid` as the head commit and the merge base of `baseRefOid` and the head (`git merge-base`) as the base commit, so the review covers what the pull request's diff shows. The title and body are the author's stated intent.
 
+A body an agent wrote (it says so, as "Generated with Claude Code" does, or the caller tells you) describes what the implementer built, not what a person required. Pass it to the reviewers labelled as the implementer's description, and pass what a person asked for (the linked issue or design doc, people's review comments, the caller's own words) as the intent. If no explicit requirements are available, say so.
+
 Otherwise, the caller gives base and head, a working worktree, or a base commit/branch and a diff. Resolve any branch to a commit with `git rev-parse`. If insufficient information is given, ask the caller for the rest.
 
 Whichever worktree the reviewers use (the caller's or one you make in step 2), the base commit must be reachable in it. For a pull request, the fetch above ensures this. Otherwise check with `git rev-parse --verify <base>^{commit}` in that worktree and ask the caller if it fails.
@@ -67,7 +69,8 @@ Tell each reviewer:
 - to follow the `reviewing-code` skill, with its lens name;
 - the worktree path, and that it is read-only;
 - base and head, each by branch name (if any) and commit;
-- the paths in scope and the stated intent, if known;
+- the paths in scope;
+- the stated intent, if known, saying which parts a person wrote and which the implementing agent wrote;
 - the decisions and settled findings, if the caller gave them;
 - a report path outside the worktree to write its findings to, such as `/tmp/review-<random>/<lens>.md`.
 
