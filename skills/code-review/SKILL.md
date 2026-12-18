@@ -78,7 +78,7 @@ A reviewer that writes no report has failed; say so in the final report rather t
 
 ## 4. Merge the findings
 
-Read every report. Two findings are duplicates when they are in the same file, their line ranges overlap, and they describe the same problem. Merge each group into one finding: keep the higher Importance and take Action and Scope from that same finding, keep the union of the solutions, and keep every location. Findings that merely sit near each other, or share a theme, stay separate.
+Read every report. Two findings are duplicates when they are in the same file, their line ranges overlap, and they describe the same problem. Merge each group into one finding: keep the higher Importance and take Action and Scope from that same finding, keep the union of the solutions, listing those that remove the cause of the problem before those that guard or document it, and keep every location. Findings that merely sit near each other, or share a theme, stay separate.
 
 Renumber the merged findings F1, F2, … in order of Importance, and their solutions F1.1, F1.2, … to match. Keep each finding in the `reviewing-code` report format.
 

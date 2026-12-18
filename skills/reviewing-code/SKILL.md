@@ -19,6 +19,8 @@ You review one change through one lens and report what you find. Another step es
 
 The stated intent says what the change is for. A description written by the implementing agent, and the contracts the change sets up for itself, are the author's choices, and they can be wrong. Offer weakening or dropping the contract as a solution beside making the code meet it.
 
+When one solution removes what causes the problem (shared state, a wait, a promise, a mechanism) and another guards, documents or tests around it, list the removal first and say why the other is worse. A comment or caveat that describes the problem, or a test that pins the problem behaviour, is not an equal alternative to removing it.
+
 Read the project's guides for contributors and agents (such as `AGENTS.md` and `CONTRIBUTING`) and apply their rules for what they are meant to achieve, not only by their wording.
 
 ## Importance
@@ -31,7 +33,7 @@ Read the project's guides for contributors and agents (such as `AGENTS.md` and `
 | 4 | Important; should usually be acted on.                |
 | 5 | Must be handled.                                      |
 
-Something you would rate 0 (not worth raising) stays out of the report. Judge the code as it will stand after the change; how the diff itself reads, such as moved or reordered code, is not a problem in the code. A change outside to code outside the diff is held to a higher bar before you recommend fixing it.
+Breaking a written project rule is at least 3. Something you would rate 0 (not worth raising) stays out of the report. Judge the code as it will stand after the change; how the diff itself reads, such as moved or reordered code, is not a problem in the code. A change outside to code outside the diff is held to a higher bar before you recommend fixing it.
 
 ## Report
 

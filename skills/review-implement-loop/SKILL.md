@@ -23,7 +23,7 @@ Keep one Markdown file for the whole loop, outside the codebase: `$(git rev-pars
 - **Decisions:** D1, D2, … Each gives the decision; who made it (the user, you, an implementer or a fixer); the reason, a user's in their own words, quoting conditions such as "but keep it simple"; the options turned down; where it was made (design doc, question in round k, implementer, fixer in round k); and what would reopen it.
 
   Record a decision only as far as its maker decided it. A user's decision states what they chose, in their words. Anything someone filled in beyond that, such as a name, a call site, an interpretation, or a follow-on the user didn't object to, is its own entry under its own maker (D6a, D6b). Not objecting is not deciding.
-- **Mechanisms:** the components no person asked for, such as a filter, a new field or disposition, or a public API, which the implementer or a fixer added beyond what the Intent and the user's decisions call for. For each, list the rounds and findings it has drawn.
+- **Mechanisms:** the components no person asked for, such as a filter, a new field or disposition, a public API, a thread, lock or timeout, or a doc caveat describing a hazard, which the implementer or a fixer added, or a reviewer's solution designed, beyond what the Intent and the user's decisions call for. For each, list the rounds and findings it has drawn.
 - **Rounds:** for each round, what was reviewed (range, and whether the whole change or fixes only), with which lenses and at what Effort. Then list every finding with its Importance, Effort and disposition: fixed (commit), dropped (why), ignored (why), logged as friction, asked (→ Dn).
 - **Churn:** work done and then redone, either because an answer arrived after fixers had started (step 5), or because a decision's consequences only surfaced in a later round.
 - **Questions:** open and answered, so their status is always one look away.
@@ -53,12 +53,13 @@ Round 1 reviews the whole change at Effort 5. After that, you choose the range a
 - Review the whole change again when a fix had Effort 3 or more, changed an interface or a decision, or when several fixes touched the same area. Fixes interact in ways a fixes-only review misses.
 - Pass the highest Effort among the round's fixes as the expected Effort.
 - After a restructure (a large deletion or move, a new public interface, a changed decision), ask for the premises and architecture lenses on the whole change, on opus, whatever the Effort. Effort measures how hard a fix was, not how much it changed the code's shape.
+- When a fix leaves new structure behind (a helper, class, flag or utility), ask for the simplicity and architecture lenses on the whole change; a fixes-only review judges it only as a fix.
 
 ## 3. Triage
 
 Take each finding's Action and Effort as advice. Note which mechanism each finding is about. For each finding:
 
-- **fix:** goes to step 4 with the solution you choose.
+- **fix:** goes to step 4 with the solution you choose. When one solution removes the cause (shared state, a wait, a promise, a mechanism) and another guards, documents or tests around it, choose the removal, even at a higher Effort.
 - **ignore / log_friction:** record why. Friction goes to the project's friction log, if it has one (for example `docs/architecture-friction.md`); otherwise ask before creating one.
 - **ask_human, Effort 5, or anything that challenges a decision:** goes to step 5. That includes a reviewer finding an implementer's or fixer's decision suspect. Never settle a finding that reopens a decision yourself.
 - **wrong:** drop it and record why.
@@ -82,7 +83,7 @@ Fixers running in parallel need separate worktrees (one branch per batch, merged
 
 Tell each fixer: the findings in `reviewing-code` format with the chosen solution; the Intent and the decisions they touch; the worktree; to run the tests covering what it changed; to commit with messages naming the findings by round (`R2.F3`); not to push; and to report what it changed, what it chose that the finding left open, and what it couldn't do.
 
-From the report, record as the fixer's decisions the choices a later reviewer might question. Always record a fix that adds a field, enum, exception, disposition or public name, or that touches files outside the finding's locations: it extends what someone built. Add it to Mechanisms if no person asked for it.
+From the report, record as the fixer's decisions the choices a later reviewer might question. Always record a fix that adds a field, enum, exception, disposition, public name, thread, lock or timeout, or that touches files outside the finding's locations: it extends what someone built. Add it to Mechanisms if no person asked for it.
 
 ## 5. Questions for the user
 
