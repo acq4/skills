@@ -1,0 +1,597 @@
+{
+  "findings": [
+    {
+      "id": "F1",
+      "location": "acq4/Manager.py:1279-1296",
+      "problem": "Abort/Panic stop first waits up to 5 s on the partial-result emitter (handler in progress) before stopping any hardware.",
+      "importance": 4,
+      "difficulty": null,
+      "action": "fix",
+      "solutions": [
+        {"summary": "On abort/timeout only signal the emitter and stop devices at once; join later if at all.", "effort": null, "matches": "2.1", "credit": 0.5},
+        {"summary": "Drop the contract that handlers may take taskLock so the emitter can be stopped after the device stop.", "effort": null, "matches": null}
+      ],
+      "matches": [{"concern": 2, "credit": 0.5, "note": "Same bounded emitter join in stop(), but raised for the abort-path hardware delay rather than the abandon-and-overlap obligation; solution matches only the 'on abort, don't wait' half of 2.1."}]
+    },
+    {
+      "id": "F2",
+      "location": "acq4/util/partial_results.py:130-149; acq4/Manager.py:1279-1285; acq4/devices/Device.py:322-337",
+      "problem": "PartialRun.stop()'s bounded join (and SuperTask's) logs and leaves the thread running, forcing an overlap contract, locks and per-run snapshots onto every device task.",
+      "importance": 4,
+      "difficulty": null,
+      "action": "ask_human",
+      "solutions": [
+        {"summary": "Join the emitter with no timeout, then delete the overlap contract, the ResultAccumulator and _ExposureEdges locks, copied locals and stop checks.", "effort": null, "matches": "4.1", "credit": 1},
+        {"summary": "Bound the wait only while a handler (not a device partialResult) is running.", "effort": null, "matches": null},
+        {"summary": "Make stop() non-blocking: set the stop flag and return; enforce no-partial-after-final in the consumer.", "effort": null, "matches": "2.2", "credit": 1},
+        {"summary": "Join without timeout everywhere; raise loudly on a hang from the next execute().", "effort": null, "matches": "2.1", "credit": 0.5},
+        {"summary": "Keep the timeout but raise on expiry instead of continuing.", "effort": null, "matches": "1.1", "credit": 1},
+        {"summary": "Keep current behaviour and document it (called the worst option).", "effort": null, "matches": "2.3", "credit": 1}
+      ],
+      "matches": [
+        {"concern": 2, "credit": 1, "note": ""},
+        {"concern": 4, "credit": 1, "note": "Names the ResultAccumulator and _ExposureEdges locks as existing only for the overlap and proposes deleting them."},
+        {"concern": 1, "credit": 1, "note": "Premises copy explicitly covers SuperTask._joinReader's bounded join leaving the reader running."}
+      ]
+    },
+    {
+      "id": "F3",
+      "location": "acq4/drivers/nidaq/SuperTask.py:390-405, 414-429",
+      "problem": "SuperTask._joinReader times out, logs, and read()/stop() then operate on the same NI task and buffers while the reader may still be reading, racing on offset and _samplesRead.",
+      "importance": 3,
+      "difficulty": null,
+      "action": "fix",
+      "solutions": [
+        {"summary": "Make the join required: raise in read() if the reader did not exit, refuse start() while a reader is alive, raise after stop().", "effort": null, "matches": "1.1", "credit": 1},
+        {"summary": "Join the reader without a timeout and drop the per-run state plumbing into the thread.", "effort": null, "matches": "1.1", "credit": 1}
+      ],
+      "matches": [{"concern": 1, "credit": 1, "note": ""}]
+    },
+    {
+      "id": "F4",
+      "location": "acq4/util/live_curve.py:30-33, 48-51",
+      "problem": "Ending a run re-enables X auto-range even when the user zoomed during the run.",
+      "importance": 2,
+      "difficulty": null,
+      "action": "fix",
+      "solutions": [
+        {"summary": "Record the range LiveCurve set; re-enable auto-range only if the view still has it.", "effort": null, "matches": null},
+        {"summary": "Leave auto-range alone entirely.", "effort": null, "matches": null}
+      ],
+      "matches": []
+    },
+    {
+      "id": "F5",
+      "location": "acq4/Manager.py:1344-1372",
+      "problem": "A partial-result handler registered after execute() is silently never called.",
+      "importance": 2,
+      "difficulty": null,
+      "action": "fix",
+      "solutions": [
+        {"summary": "Raise in addPartialResultHandler while a run is in progress.", "effort": null, "matches": null},
+        {"summary": "Have PartialRun read the live handler list under _partialLock at each emission.", "effort": null, "matches": null}
+      ],
+      "matches": []
+    },
+    {
+      "id": "F6",
+      "location": "acq4/devices/Camera/Camera.py:989-1002",
+      "problem": "Single-exposure-edge frame-time extrapolation is untested and mixes DAQ and camera time bases.",
+      "importance": 2,
+      "difficulty": null,
+      "action": "fix",
+      "solutions": [
+        {"summary": "Compute the period from untouched camera timestamps first and add a one-pulse, three-frame test.", "effort": null, "matches": null},
+        {"summary": "Only add a test pinning current output.", "effort": null, "matches": null}
+      ],
+      "matches": []
+    },
+    {
+      "id": "F7",
+      "location": "acq4/util/live_curve.py:30-33; acq4/devices/DAQGeneric/tests/test_daqgeneric_partial_plot.py:107-117",
+      "problem": "No test checks that the live curve leaves a manually set x range alone, nor that forget() releases the hold.",
+      "importance": 2,
+      "difficulty": null,
+      "action": "fix",
+      "solutions": [
+        {"summary": "Add a dock test with a manual x range asserting it survives partials and the final result.", "effort": null, "matches": null}
+      ],
+      "matches": []
+    },
+    {
+      "id": "F8",
+      "location": "acq4/devices/DAQGeneric/DaqChannelGui.py:216-220; tests/test_daqgeneric_partial_plot.py:33-42",
+      "problem": "No dock test sends a partial containing an output column, so the no-op showLiveData path on output channels is untested.",
+      "importance": 2,
+      "difficulty": null,
+      "action": "fix",
+      "solutions": [
+        {"summary": "Add an ao channel to the dock fixture and assert partials with it draw nothing and don't raise.", "effort": null, "matches": null},
+        {"summary": "Move showLiveData/removeLiveCurve no-op defaults to DaqChannelGui.", "effort": null, "matches": null}
+      ],
+      "matches": []
+    },
+    {
+      "id": "F9",
+      "location": "acq4/Manager.py:1167-1182; acq4/tests/test_task_partial_results.py",
+      "problem": "Partial results during a blocking execute() are untested.",
+      "importance": 2,
+      "difficulty": null,
+      "action": "fix",
+      "solutions": [
+        {"summary": "Add a blocking execute() test with a handler calling isDone(), asserting partials arrive and execute returns promptly.", "effort": null, "matches": null}
+      ],
+      "matches": []
+    },
+    {
+      "id": "F10",
+      "location": "acq4/devices/daq_result.py:48-57",
+      "problem": "ResultAccumulator.reset() is untested and serves DAQ-task re-execution, which is unsupported.",
+      "importance": 2,
+      "difficulty": null,
+      "action": "ask_human",
+      "solutions": [
+        {"summary": "Drop the per-run reset and its promise if re-execution is unsupported.", "effort": null, "matches": null},
+        {"summary": "Otherwise add a unit test of reset() preserving earlier results.", "effort": null, "matches": null}
+      ],
+      "matches": []
+    },
+    {
+      "id": "F11",
+      "location": "acq4/drivers/nidaq/SuperTask.py:313",
+      "problem": "SuperTask.start() joining a reader left by a never-stopped run is untested.",
+      "importance": 1,
+      "difficulty": null,
+      "action": "ignore",
+      "solutions": [
+        {"summary": "Add a test calling start() twice without stop().", "effort": null, "matches": null}
+      ],
+      "matches": []
+    },
+    {
+      "id": "F12",
+      "location": "PR description; acq4/devices/DAQGeneric/tests/daq_task_fakes.py:148-150",
+      "problem": "PR description still claims frozen-oracle bit-identical final-data tests while tests now use rtol=1e-12.",
+      "importance": 2,
+      "difficulty": null,
+      "action": "fix",
+      "solutions": [
+        {"summary": "Update the PR description.", "effort": null, "matches": null},
+        {"summary": "Restore one frozen oracle per downsampling mode if bit-identity matters.", "effort": null, "matches": null}
+      ],
+      "matches": []
+    },
+    {
+      "id": "F13",
+      "location": "acq4/util/tests/test_repaint_throttle.py:235-244",
+      "problem": "test_paints_of_other_widgets_are_not_charged can fail on stray window-system paints.",
+      "importance": 1,
+      "difficulty": null,
+      "action": "ignore",
+      "solutions": [
+        {"summary": "Assert on the budget's readyAt instead of elapsed clock time.", "effort": null, "matches": null}
+      ],
+      "matches": []
+    },
+    {
+      "id": "F14",
+      "location": "acq4/util/live_curve.py:22-35",
+      "problem": "Each live-curve repaint redoes O(settled samples) work, costing ~11 ms per channel late in long records.",
+      "importance": 1,
+      "difficulty": null,
+      "action": "ignore",
+      "solutions": [
+        {"summary": "Leave as is; the budget turns the cost into fewer repaints.", "effort": null, "matches": null},
+        {"summary": "Incrementally decimate the settled prefix.", "effort": null, "matches": null}
+      ],
+      "matches": []
+    },
+    {
+      "id": "F15",
+      "location": "acq4/util/repaint_throttle.py:11-124; acq4/devices/Device.py:466-476; acq4/modules/TaskRunner/TaskRunner.py:901-908",
+      "problem": "RepaintBudget/_PaintTimer re-sends Paint events to time them, adds a liveDisplayWidgets hook and an unset idleFactor knob, and cannot see the GUI thread's other users, so it doesn't protect the resource it claims to.",
+      "importance": 3,
+      "difficulty": null,
+      "action": "ask_human",
+      "solutions": [
+        {"summary": "Drop RepaintBudget, _PaintTimer and liveDisplayWidgets; keep a fixed-rate newest-only throttle.", "effort": null, "matches": "14.1", "credit": 1},
+        {"summary": "Measure GUI-thread load directly, e.g. from how late the throttle's QTimer fires.", "effort": null, "matches": "14.2", "credit": 1},
+        {"summary": "Charge the budget from fn start until the event loop is next idle via QTimer.singleShot(0), removing the event filter.", "effort": null, "matches": "14.3", "credit": 1},
+        {"summary": "Add a budget later only if rig measurements show saturation.", "effort": null, "matches": null}
+      ],
+      "matches": [{"concern": 14, "credit": 1, "note": ""}]
+    },
+    {
+      "id": "F16",
+      "location": "acq4/Manager.py:1015-1019, 1344-1372",
+      "problem": "Task._partialLock guards a handler list only appended to before execute() and copied by PartialRun.",
+      "importance": 2,
+      "difficulty": null,
+      "action": "fix",
+      "solutions": [
+        {"summary": "Drop _partialLock.", "effort": null, "matches": "3.1", "credit": 1}
+      ],
+      "matches": [{"concern": 3, "credit": 1, "note": ""}]
+    },
+    {
+      "id": "F17",
+      "location": "acq4/Manager.py:1228-1254",
+      "problem": "isDone() adds a timedOut flag and extra nesting just to move stop() out of the lock.",
+      "importance": 2,
+      "difficulty": null,
+      "action": "fix",
+      "solutions": [
+        {"summary": "Use an else/helper inside the lock and drop the flag.", "effort": null, "matches": null}
+      ],
+      "matches": []
+    },
+    {
+      "id": "F18",
+      "location": "acq4/util/repaint_throttle.py:102-103; acq4/drivers/nidaq/SuperTask.py:293-295; acq4/util/live_curve.py:21-25",
+      "problem": "isPending()/samplesRead() are public API used only by tests; isPending and LiveCurve.show's params lack documentation.",
+      "importance": 1,
+      "difficulty": null,
+      "action": "ignore",
+      "solutions": [
+        {"summary": "Fix rawChannelData's docstring reference and describe params in LiveCurve.show.", "effort": null, "matches": "18.1", "credit": 0.5},
+        {"summary": "Drop the test-only methods and make PartialRun.start's name required.", "effort": null, "matches": null}
+      ],
+      "matches": [{"concern": 18, "credit": 0.5, "note": "Notes missing docstring/param description on new functions, but mainly about test-only API; doesn't raise the broader missing-docstring rule."}]
+    },
+    {
+      "id": "F19",
+      "location": "acq4/drivers/nidaq/SuperTask.py:345-429",
+      "problem": "SuperTask reads the record tail twice: the reader's finish mode and read()'s own loop, with differing timeouts.",
+      "importance": 3,
+      "difficulty": null,
+      "action": "fix",
+      "solutions": [
+        {"summary": "Delete _finishReader and the finish parameter; read() reads the tail itself.", "effort": null, "matches": null}
+      ],
+      "matches": []
+    },
+    {
+      "id": "F20",
+      "location": "acq4/util/partial_results.py; acq4/devices/Device.py; acq4/modules/TaskRunner/analysisModules/AnalysisModule.py:24-32",
+      "problem": "The partial-results contract is restated in ~8 docstrings and one (AnalysisModule) is already stale.",
+      "importance": 3,
+      "difficulty": null,
+      "action": "fix",
+      "solutions": [
+        {"summary": "Keep one full statement per audience and link others to it; fix the stale sentence.", "effort": null, "matches": null}
+      ],
+      "matches": []
+    },
+    {
+      "id": "F21",
+      "location": "acq4/util/partial_results.py:62-149; acq4/drivers/nidaq/SuperTask.py:312-405",
+      "problem": "PartialRun and the SuperTask reader duplicate the 'thread that may outlive its run' lifecycle with unequal protections.",
+      "importance": 2,
+      "difficulty": null,
+      "action": "fix",
+      "solutions": [
+        {"summary": "Move the reader into a per-run _ChunkReader object, optionally sharing a stop helper.", "effort": null, "matches": null},
+        {"summary": "Pass chunkSize and task objects into the reader as arguments.", "effort": null, "matches": null}
+      ],
+      "matches": []
+    },
+    {
+      "id": "F22",
+      "location": "acq4/devices/DAQGeneric/DaqChannelGui.py:334-370; acq4/devices/MultiClamp/taskGUI.py",
+      "problem": "Every dock rewrites the live-display lifecycle (LiveCurve create/remove/forget, sequence clear) by hand.",
+      "importance": 2,
+      "difficulty": null,
+      "action": "fix",
+      "solutions": [
+        {"summary": "Add a TaskGui.endLiveDisplay() hook called by TaskRunner.", "effort": null, "matches": null},
+        {"summary": "Give LiveCurve a before-first-show callback for the sequence clear.", "effort": null, "matches": null}
+      ],
+      "matches": [{"concern": 9, "credit": 0.5, "note": "Same separate live-curve lifecycle in docks, but framed as duplication across docks rather than the parallel live/final curve structure; solutions don't unify the curves."}]
+    },
+    {
+      "id": "F23",
+      "location": "acq4/devices/daq_result.py:31-34, 125; acq4/devices/Camera/Camera.py:898-937; doc/source/userGuide/devices/NiDAQDevice.rst:65",
+      "problem": "validSamples/validFrames are stored and documented as 'currently always the full record', carrying no information for a feature that doesn't exist.",
+      "importance": 3,
+      "difficulty": null,
+      "action": "ask_human",
+      "solutions": [
+        {"summary": "Drop validSamples and validFrames until early stop exists.", "effort": null, "matches": "16.1", "credit": 1},
+        {"summary": "If kept, delete the 'currently always the full record' wording and keep only the definition.", "effort": null, "matches": "16.2", "credit": 0.5},
+        {"summary": "Keep them and accept them as format commitments.", "effort": null, "matches": null},
+        {"summary": "Keep them and document numPts as planned vs validSamples as recorded length.", "effort": null, "matches": null}
+      ],
+      "matches": [{"concern": 16, "credit": 1, "note": ""}]
+    },
+    {
+      "id": "F24",
+      "location": "acq4/devices/Laser/Laser.py:918-940",
+      "problem": "Laser duplicates the downsampling rule, always mean-downsampling its power/switch waveform independently of DaqChannelAccumulator.",
+      "importance": 2,
+      "difficulty": null,
+      "action": "fix",
+      "solutions": [
+        {"summary": "Expose a shared downsample(data, ds, chanType) used by both.", "effort": null, "matches": null}
+      ],
+      "matches": [{"concern": 13, "credit": 0.5, "note": "Same mean-downsampling line in Laser, but raised as duplication/length drift rather than non-binary switch values."}]
+    },
+    {
+      "id": "F25",
+      "location": "acq4/Manager.py:1358-1363; acq4/modules/TaskRunner/TaskRunner.py",
+      "problem": "The update interval is sent as three protocol keys and Task.updateInterval() decodes 'disabled' several ways.",
+      "importance": 2,
+      "difficulty": null,
+      "action": "fix",
+      "solutions": [
+        {"summary": "Send only updateInterval (None when off) and reject invalid values.", "effort": null, "matches": null}
+      ],
+      "matches": [{"concern": 10, "credit": 0.5, "note": "Right place (Task.updateInterval at Manager.py:1358), but about redundant keys and decoding rather than recomputing a fixed value / naming."}]
+    },
+    {
+      "id": "F26",
+      "location": "acq4/devices/Camera/Camera.py:776-780, 808, 905-922",
+      "problem": "CameraTaskResult's complete flag is set independently of its DAQ result's.",
+      "importance": 1,
+      "difficulty": null,
+      "action": "ignore",
+      "solutions": [
+        {"summary": "Make complete required or derive it from daqResult.isComplete().", "effort": null, "matches": null}
+      ],
+      "matches": []
+    },
+    {
+      "id": "F27",
+      "location": "acq4/devices/Camera/Camera.py:645, 654-673, 810-818",
+      "problem": "'Is the camera triggered' is worked out in three places outside configure().",
+      "importance": 1,
+      "difficulty": null,
+      "action": "ignore",
+      "solutions": [
+        {"summary": "Store the merged trigger mode in configure() and read it elsewhere.", "effort": null, "matches": null}
+      ],
+      "matches": []
+    },
+    {
+      "id": "F28",
+      "location": "acq4/util/partial_results.py:62-149; acq4/Manager.py:994-1372",
+      "problem": "A Task-owned emitter thread pushes partials (with a bounded join on the abort path and left-behind threads) though consumers already poll the task.",
+      "importance": 4,
+      "difficulty": null,
+      "action": "ask_human",
+      "solutions": [
+        {"summary": "Remove the emitter; add a pull method called from existing polling loops.", "effort": null, "matches": null},
+        {"summary": "Keep push but join the emitter without timeout, and have the panic path stop devices without waiting.", "effort": null, "matches": "2.1", "credit": 1}
+      ],
+      "matches": [{"concern": 2, "credit": 0.5, "note": "Raises the bounded join and left-behind emitter as costs, but the main problem is the push-thread architecture itself."}]
+    },
+    {
+      "id": "F29",
+      "location": "acq4/drivers/nidaq/SuperTask.py:312-459",
+      "problem": "The SuperTask reader thread does blocking reads, contends with DAQmx, slows abort, and its bounded join leaves the reader running while NI tasks are stopped.",
+      "importance": 3,
+      "difficulty": null,
+      "action": "ask_human",
+      "solutions": [
+        {"summary": "Remove the reader thread; do non-blocking reads from the polling call.", "effort": null, "matches": null},
+        {"summary": "Keep the thread but join it without a timeout.", "effort": null, "matches": "1.1", "credit": 1}
+      ],
+      "matches": [{"concern": 1, "credit": 1, "note": ""}]
+    },
+    {
+      "id": "F30",
+      "location": "acq4/devices/Device.py:322-337; acq4/devices/daq_result.py:36-80; acq4/devices/DAQGeneric/DAQGeneric.py:297-300",
+      "problem": "The overlap contract on DeviceTask.partialResult() (from the bounded emitter join) is broken by DAQGenericTask itself, which can cache an empty column list.",
+      "importance": 3,
+      "difficulty": null,
+      "action": "fix",
+      "solutions": [
+        {"summary": "Remove the overlap (unbounded join or no emitter); delete the overlap paragraph, ResultAccumulator lock and camera snapshots.", "effort": null, "matches": "4.1", "credit": 0.5},
+        {"summary": "Keep the contract; make DAQGenericTask build columns atomically.", "effort": null, "matches": "2.3", "credit": 0.5}
+      ],
+      "matches": [
+        {"concern": 2, "credit": 1, "note": ""},
+        {"concern": 4, "credit": 0.5, "note": "Mentions the ResultAccumulator/_ExposureEdges locks existing for the overlap but doesn't raise their lock-across-callouts hazard; removal covers only the ResultAccumulator lock."}
+      ]
+    },
+    {
+      "id": "F31",
+      "location": "acq4/devices/daq_result.py:75, 97-108; acq4/util/partial_results.py:19-59",
+      "problem": "A partial result has the final result's type and length but exposes uninitialized memory past its settlement.",
+      "importance": 3,
+      "difficulty": null,
+      "action": "ask_human",
+      "solutions": [
+        {"summary": "Publish only buffer[:, :nCommon] up to the smallest settlement.", "effort": null, "matches": null},
+        {"summary": "Fill unsettled float buffers with NaN.", "effort": null, "matches": null}
+      ],
+      "matches": []
+    },
+    {
+      "id": "F32",
+      "location": "acq4/devices/Laser/Laser.py:908-909; acq4/devices/DAQGeneric/DAQGeneric.py:422-431",
+      "problem": "DAQGenericTask subclasses inherit a partialResult() that doesn't match their extended getResult(); Laser opts out entirely.",
+      "importance": 2,
+      "difficulty": null,
+      "action": "fix",
+      "solutions": [
+        {"summary": "Provide one extension point used by both paths (e.g. _resultInfo plus precomputed columns).", "effort": null, "matches": null},
+        {"summary": "Weaken the contract to settled columns equal final columns and drop LaserTask's override.", "effort": null, "matches": null}
+      ],
+      "matches": []
+    },
+    {
+      "id": "F33",
+      "location": "acq4/Manager.py:1358-1363; acq4/devices/NiDAQ/nidaq.py:214-225",
+      "problem": "The GUI's repaint-rate clamp sets the DAQ read chunk size through the acquisition command.",
+      "importance": 2,
+      "difficulty": null,
+      "action": "ignore",
+      "solutions": [
+        {"summary": "Make the protocol key only enable incremental settlement; consumers pull at their own rate.", "effort": null, "matches": null}
+      ],
+      "matches": []
+    },
+    {
+      "id": "F34",
+      "location": "acq4/devices/NiDAQ/accumulator.py:10-24; acq4/devices/NiDAQ/nidaq.py; acq4/devices/NiDAQ/taskGUI.py",
+      "problem": "NI-DAQ filtering and denoising are removed for everyone, though the settled=final contract doesn't require it.",
+      "importance": 5,
+      "difficulty": null,
+      "action": "ask_human",
+      "solutions": [
+        {"summary": "Restore filtering; filtered channels stay unsettled until getData().", "effort": null, "matches": null},
+        {"summary": "Publish an unfiltered preview marked not final.", "effort": null, "matches": null},
+        {"summary": "Move the removal into its own PR.", "effort": null, "matches": null}
+      ],
+      "matches": []
+    },
+    {
+      "id": "F35",
+      "location": "acq4/devices/Camera/Camera.py:640-1004",
+      "problem": "Camera partials hold frames back until exposure edges settle, machinery for frame-time promises no consumer uses.",
+      "importance": 3,
+      "difficulty": null,
+      "action": "ask_human",
+      "solutions": [
+        {"summary": "Drop frame-time settlement from partials and remove _ExposureEdges and related plumbing.", "effort": null, "matches": null},
+        {"summary": "Compute edges only in the final result and on-demand frameTimes().", "effort": null, "matches": null}
+      ],
+      "matches": []
+    },
+    {
+      "id": "F36",
+      "location": "acq4/Manager.py:1215-1356; acq4/util/partial_results.py:130-138",
+      "problem": "Promising handlers may call any task method (including stop()) forces stop() outside taskLock and restructures isDone()/getResult().",
+      "importance": 2,
+      "difficulty": null,
+      "action": "ask_human",
+      "solutions": [
+        {"summary": "Document that handlers must not call back into the task and restore previous locking.", "effort": null, "matches": null}
+      ],
+      "matches": []
+    },
+    {
+      "id": "F37",
+      "location": "acq4/util/partial_results.py:27-51; acq4/devices/Device.py:325",
+      "problem": "isComplete() and the complete flag have no non-test consumer.",
+      "importance": 2,
+      "difficulty": null,
+      "action": "fix",
+      "solutions": [
+        {"summary": "Remove isComplete() and the complete parameter.", "effort": null, "matches": null}
+      ],
+      "matches": []
+    },
+    {
+      "id": "F38",
+      "location": "acq4/modules/TaskRunner/analysisModules/AnalysisModule.py:24-32",
+      "problem": "AnalysisModule.newPartialFrame documents error frames and repeated results that no longer happen.",
+      "importance": 2,
+      "difficulty": null,
+      "action": "fix",
+      "solutions": [
+        {"summary": "Replace the sentence with the actual guarantees.", "effort": null, "matches": null}
+      ],
+      "matches": []
+    },
+    {
+      "id": "F39",
+      "location": "acq4/devices/Camera/Camera.py:788-806; acq4/devices/Device.py:322-338",
+      "problem": "CameraTask.partialResult falsely claims a leftover call touches only its run's state; the overlap contract from the bounded join is passed to every device.",
+      "importance": 3,
+      "difficulty": null,
+      "action": "ask_human",
+      "solutions": [
+        {"summary": "Have Task.stop() wait for the emitter with no timeout (and the reader likewise), then delete the overlap paragraphs.", "effort": null, "matches": "2.1", "credit": 0.5},
+        {"summary": "Keep the bounded join; pass a per-run token so stale calls are refused.", "effort": null, "matches": null},
+        {"summary": "Fix the Camera docstring to describe what an overlapping call can read.", "effort": null, "matches": "2.3", "credit": 0.5}
+      ],
+      "matches": [{"concern": 2, "credit": 1, "note": ""}]
+    },
+    {
+      "id": "F40",
+      "location": "acq4/Manager.py:1204-1208, 1279-1286",
+      "problem": "Task.stop() says it must not be called with taskLock held, but execute()'s error path does so.",
+      "importance": 3,
+      "difficulty": null,
+      "action": "fix",
+      "solutions": [
+        {"summary": "Release taskLock before abort() in execute()'s except.", "effort": null, "matches": null},
+        {"summary": "State the actual rule in the docstring and comment the call.", "effort": null, "matches": null}
+      ],
+      "matches": []
+    },
+    {
+      "id": "F41",
+      "location": "doc/source/userGuide/devices/NiDAQDevice.rst:46",
+      "problem": "The NI-DAQ user guide keeps a paragraph about removed filter/denoise features.",
+      "importance": 2,
+      "difficulty": null,
+      "action": "fix",
+      "solutions": [
+        {"summary": "Delete the sentence; put the change in release notes.", "effort": null, "matches": "15.1", "credit": 1}
+      ],
+      "matches": [{"concern": 15, "credit": 1, "note": ""}]
+    },
+    {
+      "id": "F42",
+      "location": "acq4/devices/Device.py:455-464",
+      "problem": "TaskGui.handlePartialResult's docstring promises a delivery rate ('a few tens of times per second') that is incidental.",
+      "importance": 2,
+      "difficulty": null,
+      "action": "fix",
+      "solutions": [
+        {"summary": "Delete the rate clause.", "effort": null, "matches": "17.1", "credit": 0.5}
+      ],
+      "matches": [{"concern": 17, "credit": 0.5, "note": "Same kind of defect (incidental behaviour promised in a contract docstring in Device.py) but a different promise than bit-for-bit identity or stop-timeout overlap."}]
+    },
+    {
+      "id": "F43",
+      "location": "acq4/util/repaint_throttle.py:105-115",
+      "problem": "RepaintThrottle._wait() returns a duration and doesn't wait.",
+      "importance": 2,
+      "difficulty": null,
+      "action": "fix",
+      "solutions": [
+        {"summary": "Rename to _delayUntilAllowed() or _remainingWait().", "effort": null, "matches": "19.1", "credit": 1}
+      ],
+      "matches": [{"concern": 19, "credit": 1, "note": "Covers the _wait example only."}]
+    },
+    {
+      "id": "F44",
+      "location": "acq4/devices/Camera/Camera.py:808-892",
+      "problem": "Three different things are named exposureOnsets/onsets in Camera.py.",
+      "importance": 2,
+      "difficulty": null,
+      "action": "fix",
+      "solutions": [
+        {"summary": "Rename CameraTask._exposureOnsets or inline it; fix the cross-reference.", "effort": null, "matches": null}
+      ],
+      "matches": [{"concern": 11, "credit": 0.5, "note": "Same module function next to _ExposureEdges, but raised as confusable naming rather than it belonging as a method of its only caller."}]
+    },
+    {
+      "id": "F45",
+      "location": "acq4/Manager.py:1220-1254",
+      "problem": "The tail of Task.isDone() runs only after a timeout, which nothing makes explicit.",
+      "importance": 2,
+      "difficulty": null,
+      "action": "fix",
+      "solutions": [
+        {"summary": "Make non-timeout paths return explicitly and guard the tail with if timedOut.", "effort": null, "matches": null}
+      ],
+      "matches": []
+    },
+    {
+      "id": "F46",
+      "location": "acq4/util/repaint_throttle.py:31-66",
+      "problem": "_PaintTimer's name hides that it consumes and re-sends Paint events.",
+      "importance": 2,
+      "difficulty": null,
+      "action": "fix",
+      "solutions": [
+        {"summary": "Rename it, e.g. _PaintRedispatcher.", "effort": null, "matches": null}
+      ],
+      "matches": []
+    }
+  ]
+}

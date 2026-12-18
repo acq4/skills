@@ -1,0 +1,654 @@
+{
+ "findings": [
+  {
+   "id": "F1",
+   "location": "Camera.py:775-785,949-952",
+   "problem": "getResult warns and returns a new object on prefix mismatch instead of raising; branch unreachable; test pins it",
+   "importance": 4,
+   "difficulty": null,
+   "action": "fix",
+   "solutions": [
+    {
+     "summary": "Log error and raise RuntimeError like ResultAccumulator._fail, update test",
+     "effort": null,
+     "matches": "1.1",
+     "credit": 1
+    },
+    {
+     "summary": "Delete _isPrefixOf fallback and its test as unreachable",
+     "effort": null,
+     "matches": "1.2",
+     "credit": 1
+    },
+    {
+     "summary": "Document fallback and mark abandoned partial",
+     "effort": null,
+     "matches": null
+    }
+   ],
+   "matches": [
+    {
+     "concern": 1,
+     "credit": 1,
+     "note": ""
+    }
+   ]
+  },
+  {
+   "id": "F2",
+   "location": "Camera.py:831-850,865-903,1036-1076",
+   "problem": "Exposure-edge rule and precise-timing predicate are hand-kept copies of frameTimes() and already disagree (off-edge threshold, bufferedChannels vs hasColumn); docstrings false",
+   "importance": 4,
+   "difficulty": null,
+   "action": "fix",
+   "solutions": [
+    {
+     "summary": "One shared edge helper used by _computeFrameTimes and _ExposureEdges, plus shared _isTriggered predicate",
+     "effort": null,
+     "matches": "17.1",
+     "credit": 1
+    },
+    {
+     "summary": "Fix _ExposureEdges docstring / test oracle claim",
+     "effort": null,
+     "matches": "17.2",
+     "credit": 1
+    },
+    {
+     "summary": "Remove dead offTimes/txLen/expLen code",
+     "effort": null,
+     "matches": "20.1",
+     "credit": 1
+    }
+   ],
+   "matches": [
+    {
+     "concern": 17,
+     "credit": 1,
+     "note": ""
+    },
+    {
+     "concern": 25,
+     "credit": 1,
+     "note": ""
+    },
+    {
+     "concern": 26,
+     "credit": 1,
+     "note": ""
+    },
+    {
+     "concern": 20,
+     "credit": 0.5,
+     "note": "notes < 0.5 off-edge rule and dead txLen/expLen"
+    }
+   ]
+  },
+  {
+   "id": "F3",
+   "location": "Camera.py:865-903",
+   "problem": "_ExposureEdges stateful incremental class is unnecessary; rescan settled prefix each partial",
+   "importance": 3,
+   "difficulty": null,
+   "action": "fix",
+   "solutions": [
+    {
+     "summary": "Stateless rescan via shared helper",
+     "effort": null,
+     "matches": "18.1",
+     "credit": 1
+    },
+    {
+     "summary": "Keep incremental but built on shared helper",
+     "effort": null,
+     "matches": null
+    }
+   ],
+   "matches": [
+    {
+     "concern": 18,
+     "credit": 1,
+     "note": ""
+    }
+   ]
+  },
+  {
+   "id": "F4",
+   "location": "Camera.py:629-632,764-816,918-961",
+   "problem": "Same-object partial contract forces locks, tryLock skips, prefix checks and caches that cameras do not need",
+   "importance": 3,
+   "difficulty": null,
+   "action": "ask_human",
+   "solutions": [
+    {
+     "summary": "Publish fresh CameraTaskResult snapshot per partial; dock keys on settled count",
+     "effort": null,
+     "matches": "2.1",
+     "credit": 1
+    },
+    {
+     "summary": "Keep shared object but lock every accessor and document discipline",
+     "effort": null,
+     "matches": null
+    },
+    {
+     "summary": "Keep identity but drop prefix fallback and skip-on-busy",
+     "effort": null,
+     "matches": null
+    }
+   ],
+   "matches": [
+    {
+     "concern": 2,
+     "credit": 1,
+     "note": ""
+    },
+    {
+     "concern": 13,
+     "credit": 0.5,
+     "note": "lock layers criticized as part of contract"
+    }
+   ]
+  },
+  {
+   "id": "F5",
+   "location": "Camera.py:809-811",
+   "problem": "Fixed-count mode detected by duck-typing future for peekAtResult instead of fixedFrameCount",
+   "importance": 2,
+   "difficulty": null,
+   "action": "fix",
+   "solutions": [
+    {
+     "summary": "Branch on self.fixedFrameCount",
+     "effort": null,
+     "matches": "29.1",
+     "credit": 1
+    }
+   ],
+   "matches": [
+    {
+     "concern": 29,
+     "credit": 1,
+     "note": ""
+    }
+   ]
+  },
+  {
+   "id": "F6",
+   "location": "Camera.py:629-632,643-735",
+   "problem": "Camera per-run state (resultObj, _resultComplete, _exposureEdges) not reset in configure()",
+   "importance": 2,
+   "difficulty": null,
+   "action": "fix",
+   "solutions": [
+    {
+     "summary": "Reset them at top of configure() under _partialLock",
+     "effort": null,
+     "matches": "6.1",
+     "credit": 1
+    }
+   ],
+   "matches": [
+    {
+     "concern": 6,
+     "credit": 1,
+     "note": ""
+    }
+   ]
+  },
+  {
+   "id": "F7",
+   "location": "Camera.py:764-791",
+   "problem": "If DAQ getResult raises, future not stopped and camera not restored",
+   "importance": 2,
+   "difficulty": null,
+   "action": "fix",
+   "solutions": [
+    {
+     "summary": "try/finally around result assembly",
+     "effort": null,
+     "matches": "31.1",
+     "credit": 1
+    }
+   ],
+   "matches": [
+    {
+     "concern": 31,
+     "credit": 1,
+     "note": ""
+    }
+   ]
+  },
+  {
+   "id": "F8",
+   "location": "Camera.py:817-850",
+   "problem": "frames SettleSpec understates lag; off-edge requirement adds an exposure of lag unnecessarily",
+   "importance": 2,
+   "difficulty": null,
+   "action": "fix",
+   "solutions": [
+    {
+     "summary": "Count settled on-edges instead of complete pulses",
+     "effort": null,
+     "matches": "30.3",
+     "credit": 1
+    },
+    {
+     "summary": "State in reason that lag includes exposure/readout",
+     "effort": null,
+     "matches": "30.1",
+     "credit": 1
+    }
+   ],
+   "matches": [
+    {
+     "concern": 30,
+     "credit": 1,
+     "note": ""
+    },
+    {
+     "concern": 19,
+     "credit": 1,
+     "note": ""
+    }
+   ]
+  },
+  {
+   "id": "F9",
+   "location": "Camera.py:810-903",
+   "problem": "Holding frames until exposure settles buys final partial frame times no consumer reads",
+   "importance": 4,
+   "difficulty": null,
+   "action": "ask_human",
+   "solutions": [
+    {
+     "summary": "Every arrived frame settled; precise times only when complete; delete edge machinery",
+     "effort": null,
+     "matches": "22.1",
+     "credit": 1
+    },
+    {
+     "summary": "Compute precise partial times on demand; fix exd<0.5",
+     "effort": null,
+     "matches": null
+    }
+   ],
+   "matches": [
+    {
+     "concern": 22,
+     "credit": 1,
+     "note": ""
+    }
+   ]
+  },
+  {
+   "id": "F10",
+   "location": "Camera.py:967-977",
+   "problem": "validFrames always equals frame count, carries no info",
+   "importance": 2,
+   "difficulty": null,
+   "action": "ask_human",
+   "solutions": [
+    {
+     "summary": "Drop validFrames",
+     "effort": null,
+     "matches": "11.1",
+     "credit": 1
+    },
+    {
+     "summary": "Keep only if early stop needs it",
+     "effort": null,
+     "matches": null
+    }
+   ],
+   "matches": [
+    {
+     "concern": 11,
+     "credit": 1,
+     "note": ""
+    }
+   ]
+  },
+  {
+   "id": "F11",
+   "location": "Camera.py:630,766,785,799,804",
+   "problem": "_resultComplete duplicates resultObj.isComplete()",
+   "importance": 2,
+   "difficulty": null,
+   "action": "fix",
+   "solutions": [
+    {
+     "summary": "Use resultObj is not None and isComplete()",
+     "effort": null,
+     "matches": "5.1",
+     "credit": 1
+    }
+   ],
+   "matches": [
+    {
+     "concern": 5,
+     "credit": 1,
+     "note": ""
+    }
+   ]
+  },
+  {
+   "id": "F12",
+   "location": "Camera.py:938-945",
+   "problem": "changed flag over daqResult identity almost never true",
+   "importance": 2,
+   "difficulty": null,
+   "action": "fix",
+   "solutions": [
+    {
+     "summary": "Simplify _updatePartial dropping the check",
+     "effort": null,
+     "matches": "9.1",
+     "credit": 1
+    }
+   ],
+   "matches": [
+    {
+     "concern": 9,
+     "credit": 1,
+     "note": ""
+    }
+   ]
+  },
+  {
+   "id": "F13",
+   "location": "Camera.py:824-825,843",
+   "problem": "Defensive hasColumn and specs.get fallback re-check what predicate guarantees",
+   "importance": 2,
+   "difficulty": null,
+   "action": "fix",
+   "solutions": [
+    {
+     "summary": "Keep only daqResult is None; keep .get only with comment about settleSpecs {} path",
+     "effort": null,
+     "matches": "27.1",
+     "credit": 1
+    }
+   ],
+   "matches": [
+    {
+     "concern": 27,
+     "credit": 1,
+     "note": ""
+    },
+    {
+     "concern": 28,
+     "credit": 1,
+     "note": ""
+    }
+   ]
+  },
+  {
+   "id": "F14",
+   "location": "Camera.py:913-961",
+   "problem": "Cache reset duplicated in __init__/_clearCaches; install-frames sequence repeated in three places",
+   "importance": 2,
+   "difficulty": null,
+   "action": "fix",
+   "solutions": [
+    {
+     "summary": "__init__ calls _clearCaches()",
+     "effort": null,
+     "matches": "7.1",
+     "credit": 1
+    },
+    {
+     "summary": "One _setFrames used by __init__, _updatePartial, _finish",
+     "effort": null,
+     "matches": "4.1",
+     "credit": 1
+    }
+   ],
+   "matches": [
+    {
+     "concern": 7,
+     "credit": 1,
+     "note": ""
+    },
+    {
+     "concern": 4,
+     "credit": 1,
+     "note": ""
+    }
+   ]
+  },
+  {
+   "id": "F15",
+   "location": "Camera.py:1008-1012",
+   "problem": "frameTimes split into _computeFrameTimes only to move lock",
+   "importance": 1,
+   "difficulty": null,
+   "action": "ignore",
+   "solutions": [
+    {
+     "summary": "Fold back under with self.lock",
+     "effort": null,
+     "matches": "35.1",
+     "credit": 1
+    }
+   ],
+   "matches": [
+    {
+     "concern": 35,
+     "credit": 1,
+     "note": ""
+    }
+   ]
+  },
+  {
+   "id": "F16",
+   "location": "Camera.py:764-791,949-961",
+   "problem": "Camera re-implements ResultAccumulator completion rule with different mismatch policy and unbounded lock wait",
+   "importance": 3,
+   "difficulty": null,
+   "action": "ask_human",
+   "solutions": [
+    {
+     "summary": "Follow shared policy: raise via shared helper and bounded lock timeout",
+     "effort": null,
+     "matches": "3.1",
+     "credit": 0.5
+    },
+    {
+     "summary": "Document deliberate divergence",
+     "effort": null,
+     "matches": null
+    }
+   ],
+   "matches": [
+    {
+     "concern": 3,
+     "credit": 1,
+     "note": ""
+    },
+    {
+     "concern": 14,
+     "credit": 1,
+     "note": ""
+    }
+   ]
+  },
+  {
+   "id": "F17",
+   "location": "test_camera_task_mock.py:67-93",
+   "problem": "Precise-timing settlement never exercised end to end; mock rig has no pulses",
+   "importance": 3,
+   "difficulty": null,
+   "action": "fix",
+   "solutions": [
+    {
+     "summary": "Mock with pulses from first chunk, assert mid-run settling and frame times match final",
+     "effort": null,
+     "matches": "24.1",
+     "credit": 0.5
+    },
+    {
+     "summary": "Unit test with real ResultAccumulator and late DAQ result",
+     "effort": null,
+     "matches": null
+    }
+   ],
+   "matches": [
+    {
+     "concern": 24,
+     "credit": 0.5,
+     "note": "same gap on mock rig, but not about rebuilt time axis"
+    }
+   ]
+  },
+  {
+   "id": "F18",
+   "location": "test_camera_partial_results.py:276-293",
+   "problem": "Partial vs final times compared only in PRECISE mode, not via asMetaArray",
+   "importance": 3,
+   "difficulty": null,
+   "action": "fix",
+   "solutions": [
+    {
+     "summary": "Parametrize over modes and compare asMetaArray time axis",
+     "effort": null,
+     "matches": null
+    }
+   ],
+   "matches": []
+  },
+  {
+   "id": "F19",
+   "location": "test_camera_partial_results.py:131-144",
+   "problem": "Test config has exposure row not in bufferedChannels, hiding disagreement between _preciseTimingApplies and frameTimes",
+   "importance": 2,
+   "difficulty": null,
+   "action": "fix",
+   "solutions": [
+    {
+     "summary": "Fix fixture",
+     "effort": null,
+     "matches": null
+    },
+    {
+     "summary": "Make _preciseTimingApplies use same source as frameTimes",
+     "effort": null,
+     "matches": "26.1",
+     "credit": 1
+    }
+   ],
+   "matches": [
+    {
+     "concern": 26,
+     "credit": 0.5,
+     "note": "raised via test fixture"
+    }
+   ]
+  },
+  {
+   "id": "F20",
+   "location": "Camera.py:798-816",
+   "problem": "No test covers _partialLock contention",
+   "importance": 2,
+   "difficulty": null,
+   "action": "fix",
+   "solutions": [
+    {
+     "summary": "Contention test",
+     "effort": null,
+     "matches": null
+    }
+   ],
+   "matches": []
+  },
+  {
+   "id": "F21",
+   "location": "camera_fakes.py:133-143",
+   "problem": "No test checks camera stop/restart once after partials",
+   "importance": 2,
+   "difficulty": null,
+   "action": "fix",
+   "solutions": [
+    {
+     "summary": "Test dev.calls",
+     "effort": null,
+     "matches": null
+    }
+   ],
+   "matches": []
+  },
+  {
+   "id": "F22",
+   "location": "test_camera_partial_results.py:45-52",
+   "problem": "Chunk schedule never hits triggerProtocol first-pulse edges or 1-sample chunk",
+   "importance": 2,
+   "difficulty": null,
+   "action": "fix",
+   "solutions": [
+    {
+     "summary": "Include boundaries 1,2",
+     "effort": null,
+     "matches": null
+    }
+   ],
+   "matches": []
+  },
+  {
+   "id": "F23",
+   "location": "Camera.py:793-802,933-936",
+   "problem": "Skipped partial updates under contention are silent and undocumented",
+   "importance": 2,
+   "difficulty": null,
+   "action": "fix",
+   "solutions": [
+    {
+     "summary": "Document skip in partialResult docstring",
+     "effort": null,
+     "matches": "15.1",
+     "credit": 0.5
+    }
+   ],
+   "matches": [
+    {
+     "concern": 15,
+     "credit": 1,
+     "note": ""
+    }
+   ]
+  },
+  {
+   "id": "F24",
+   "location": "Camera.py:927-1041",
+   "problem": "Clearing caches every partial makes asArray/asMetaArray/frameTimes O(N^2) for per-partial consumers; frameTimes scans whole row",
+   "importance": 2,
+   "difficulty": null,
+   "action": "fix",
+   "solutions": [
+    {
+     "summary": "Document consumers should use frames()",
+     "effort": null,
+     "matches": "33.2",
+     "credit": 1
+    },
+    {
+     "summary": "Extend caches incrementally",
+     "effort": null,
+     "matches": "33.1",
+     "credit": 1
+    }
+   ],
+   "matches": [
+    {
+     "concern": 33,
+     "credit": 1,
+     "note": ""
+    },
+    {
+     "concern": 21,
+     "credit": 0.5,
+     "note": "mentions full-row scan as cost, not correctness"
+    }
+   ]
+  }
+ ]
+}

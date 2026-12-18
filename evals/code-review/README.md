@@ -46,6 +46,7 @@ All rows use PR 652, 5 model/effort configs and 1 rep unless noted; recall is th
 | it5-fullsplit | health-split vs full-split (adds bugs, tests, performance) | 0.59 vs 0.62 |
 | it6-noise | wording changes to cut zero-rated hits | health-split 0.57, full-split 0.65 |
 | final | full-split, 2 reps | 0.62; sonnet-high 0.67, no must-catch misses |
+| luke-edits | edits from Luke's review of PR 652, A/B against `59a6128`, opus at default effort, 2 reps; also scored on `pr-652-luke-review.md` (whole PR, agent-rated) | Camera.py 0.69 → 0.71 (no regression); Luke's review 0.67 → 0.82 |
 
 What we learned:
 

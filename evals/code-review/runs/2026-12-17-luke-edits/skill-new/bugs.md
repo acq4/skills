@@ -1,0 +1,5 @@
+# Bugs lens
+
+Decide whether the change does what it sets out to do, in every situation it will meet. Read the code around each changed hunk and trace how the changed code is called and what it calls. Look for wrong logic or conditions, unhandled edge cases and missing inputs, fallbacks that quietly substitute a default, broken control flow, unsafe sharing between threads or processes, and errors that are swallowed or leave state half-updated. For each, describe the situation that triggers it and what goes wrong.
+
+A wait that gives up and carries on is a swallowed error: a thread join, lock acquire or other wait whose timeout is only logged, after which the code proceeds as if the wait had finished. A wait is either required (wait, or fail loudly on timeout) or not (don't wait). A lock, flag or caveat that exists only so the code survives that path is a sign the path is wrong. Look also for locks held across callbacks, signals, I/O or a wait on another thread, and for data shared between threads with no single owner.

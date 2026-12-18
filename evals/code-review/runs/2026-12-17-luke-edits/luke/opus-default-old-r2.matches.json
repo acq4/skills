@@ -1,0 +1,858 @@
+{
+ "findings": [
+  {
+   "id": "F1",
+   "location": "Manager.py:1279-1286",
+   "problem": "Task.stop()/abort joins emitter (up to 5 s) before stopping hardware, delaying safety aborts",
+   "importance": 3,
+   "difficulty": null,
+   "action": "fix",
+   "solutions": [
+    {
+     "summary": "On abort set stop flag without joining; keep join on non-abort path",
+     "effort": null,
+     "matches": "2.1",
+     "credit": 0.5
+    },
+    {
+     "summary": "Document handlers must return quickly",
+     "effort": null,
+     "matches": null
+    }
+   ],
+   "matches": [
+    {
+     "concern": 2,
+     "credit": 0.5,
+     "note": "same bounded emitter join, but framed as abort latency rather than abandoning the thread"
+    }
+   ]
+  },
+  {
+   "id": "F2",
+   "location": "daq_result.py:107-139",
+   "problem": "Partials and final result share one writable buffer; in-place edits corrupt stored data",
+   "importance": 2,
+   "difficulty": null,
+   "action": "fix",
+   "solutions": [
+    {
+     "summary": "Wrap partials in read-only view",
+     "effort": null,
+     "matches": null
+    },
+    {
+     "summary": "Document partials must not be modified",
+     "effort": null,
+     "matches": null
+    }
+   ],
+   "matches": []
+  },
+  {
+   "id": "F3",
+   "location": "live_curve.py:30-51",
+   "problem": "LiveCurve re-enables x autorange at run end, overriding user zoom",
+   "importance": 2,
+   "difficulty": null,
+   "action": "fix",
+   "solutions": [
+    {
+     "summary": "Re-enable only if range unchanged",
+     "effort": null,
+     "matches": null
+    }
+   ],
+   "matches": []
+  },
+  {
+   "id": "F4",
+   "location": "DAQGeneric.py:429; Laser.py:908",
+   "problem": "DAQGenericTask subclasses inherit partialResult that may contradict overridden getResult",
+   "importance": 3,
+   "difficulty": null,
+   "action": "fix",
+   "solutions": [
+    {
+     "summary": "Publish partials only when getResult not overridden / opt-in attribute",
+     "effort": null,
+     "matches": null
+    },
+    {
+     "summary": "Document overriding requirement / metadata hook",
+     "effort": null,
+     "matches": null
+    }
+   ],
+   "matches": []
+  },
+  {
+   "id": "F5",
+   "location": "Manager.py:1215-1254,1340",
+   "problem": "No deterministic test that timeout stop and getResult stay outside taskLock",
+   "importance": 3,
+   "difficulty": null,
+   "action": "fix",
+   "solutions": [
+    {
+     "summary": "Make timeout test deterministic",
+     "effort": null,
+     "matches": null
+    },
+    {
+     "summary": "Parametrize test over getResult",
+     "effort": null,
+     "matches": null
+    }
+   ],
+   "matches": []
+  },
+  {
+   "id": "F6",
+   "location": "Manager.py:1116,1369",
+   "problem": "Re-execute without stop orphans previous emitter and doubles deliveries; untested",
+   "importance": 2,
+   "difficulty": null,
+   "action": "fix",
+   "solutions": [
+    {
+     "summary": "Stop previous PartialRun in _resetPartialResults and test",
+     "effort": null,
+     "matches": null
+    },
+    {
+     "summary": "Document/assert stop before execute",
+     "effort": null,
+     "matches": null
+    }
+   ],
+   "matches": []
+  },
+  {
+   "id": "F7",
+   "location": "live_curve.py:26-51",
+   "problem": "No test that live curve leaves manual x range alone",
+   "importance": 2,
+   "difficulty": null,
+   "action": "fix",
+   "solutions": [
+    {
+     "summary": "Add dock test",
+     "effort": null,
+     "matches": null
+    }
+   ],
+   "matches": []
+  },
+  {
+   "id": "F8",
+   "location": "daq_result.py:48-57",
+   "problem": "ResultAccumulator.reset never tested",
+   "importance": 2,
+   "difficulty": null,
+   "action": "fix",
+   "solutions": [
+    {
+     "summary": "Add unit test",
+     "effort": null,
+     "matches": null
+    }
+   ],
+   "matches": []
+  },
+  {
+   "id": "F9",
+   "location": "partial_results.py:113-117",
+   "problem": "No test that emit stops calling devices after stop()",
+   "importance": 2,
+   "difficulty": null,
+   "action": "fix",
+   "solutions": [
+    {
+     "summary": "Add two-device test",
+     "effort": null,
+     "matches": null
+    }
+   ],
+   "matches": []
+  },
+  {
+   "id": "F10",
+   "location": "Camera.py:990-1003",
+   "problem": "Single-edge frame-time extrapolation untested",
+   "importance": 2,
+   "difficulty": null,
+   "action": "fix",
+   "solutions": [
+    {
+     "summary": "Add one-pulse test",
+     "effort": null,
+     "matches": null
+    }
+   ],
+   "matches": []
+  },
+  {
+   "id": "F11",
+   "location": "SuperTask.py:18,356-458",
+   "problem": "Reader read tick of 0.1 s delays abort before NI tasks stop",
+   "importance": 2,
+   "difficulty": null,
+   "action": "fix",
+   "solutions": [
+    {
+     "summary": "Lower _READ_TICK",
+     "effort": null,
+     "matches": null
+    },
+    {
+     "summary": "Stop DAQmx task before joining reader on abort",
+     "effort": null,
+     "matches": null
+    }
+   ],
+   "matches": []
+  },
+  {
+   "id": "F12",
+   "location": "live_curve.py:21-34",
+   "problem": "Live-curve repaint cost scales with settled length",
+   "importance": 2,
+   "difficulty": null,
+   "action": "ignore",
+   "solutions": [
+    {
+     "summary": "Incremental peak-decimated envelope",
+     "effort": null,
+     "matches": null
+    },
+    {
+     "summary": "Accept as is",
+     "effort": null,
+     "matches": null
+    }
+   ],
+   "matches": []
+  },
+  {
+   "id": "F13",
+   "location": "partial_results.py:62-149; SuperTask.py:341-404; daq_result.py; Camera.py; Device.py:330",
+   "problem": "Bounded joins that abandon emitter/reader threads force overlap contract, locks and per-run state on every layer; SuperTask stop unreserves tasks while reader may still be reading",
+   "importance": 3,
+   "difficulty": null,
+   "action": "ask_human",
+   "solutions": [
+    {
+     "summary": "Join emitter and reader without timeout; delete overlap contract, locks, per-run plumbing",
+     "effort": null,
+     "matches": "2.1",
+     "credit": 1
+    },
+    {
+     "summary": "Keep bounded joins but document undefined results after timeout",
+     "effort": null,
+     "matches": null
+    },
+    {
+     "summary": "Narrow partial readability to until next run",
+     "effort": null,
+     "matches": null
+    }
+   ],
+   "matches": [
+    {
+     "concern": 2,
+     "credit": 1,
+     "note": ""
+    },
+    {
+     "concern": 4,
+     "credit": 1,
+     "note": "removes ResultAccumulator and _ExposureEdges locks once overlap is gone"
+    },
+    {
+     "concern": 1,
+     "credit": 1,
+     "note": "notes SuperTask.stop unreserves while reader may still be in a read"
+    }
+   ]
+  },
+  {
+   "id": "F14",
+   "location": "partial_results.py:130-150; SuperTask.py; Device.py:322-338",
+   "problem": "Abandoning hung threads lets next run proceed alongside leftover thread, silently corrupting data; every device must be thread-safe",
+   "importance": 4,
+   "difficulty": null,
+   "action": "ask_human",
+   "solutions": [
+    {
+     "summary": "Keep bounded stop but raise on next execute/start while old thread alive; drop overlap clause and locks",
+     "effort": null,
+     "matches": "2.1",
+     "credit": 0.5
+    },
+    {
+     "summary": "Document overlap rule and pass run buffers to _onChunk",
+     "effort": null,
+     "matches": "2.3",
+     "credit": 0.5
+    }
+   ],
+   "matches": [
+    {
+     "concern": 2,
+     "credit": 1,
+     "note": ""
+    },
+    {
+     "concern": 4,
+     "credit": 1,
+     "note": "drop per-device locks"
+    },
+    {
+     "concern": 1,
+     "credit": 0.5,
+     "note": "mentions reader join timeout gap but focuses on next run"
+    }
+   ]
+  },
+  {
+   "id": "F15",
+   "location": "Manager.py:1215-1356",
+   "problem": "Handler contract allowing stop/getResult reshapes Task locking for out-of-scope feature",
+   "importance": 3,
+   "difficulty": null,
+   "action": "ask_human",
+   "solutions": [
+    {
+     "summary": "Forbid handlers calling blocking Task methods; revert restructuring",
+     "effort": null,
+     "matches": null
+    },
+    {
+     "summary": "Document lock order and fix execute error path",
+     "effort": null,
+     "matches": null
+    }
+   ],
+   "matches": []
+  },
+  {
+   "id": "F16",
+   "location": "repaint_throttle.py:11-66; Device.py:466-476",
+   "problem": "Adaptive repaint budget with Paint event re-send and TaskGui hook on top of fixed throttle is unneeded",
+   "importance": 3,
+   "difficulty": null,
+   "action": "ask_human",
+   "solutions": [
+    {
+     "summary": "Keep only fixed-rate throttle; drop budget, _PaintTimer, liveDisplayWidgets",
+     "effort": null,
+     "matches": "14.1",
+     "credit": 1
+    },
+    {
+     "summary": "Charge only fn call time / measure to idle",
+     "effort": null,
+     "matches": "14.3",
+     "credit": 1
+    }
+   ],
+   "matches": [
+    {
+     "concern": 14,
+     "credit": 0.5,
+     "note": "right place; argues budget unneeded and fragile Qt plumbing, not that it can't see real GUI load"
+    }
+   ]
+  },
+  {
+   "id": "F17",
+   "location": "daq_result.py:75; partial_results.py:41-59",
+   "problem": "Partials are full-length with uninitialized unsettled tail, silent garbage for consumers",
+   "importance": 3,
+   "difficulty": null,
+   "action": "fix",
+   "solutions": [
+    {
+     "summary": "Fill float buffers with NaN",
+     "effort": null,
+     "matches": null
+    },
+    {
+     "summary": "Hand out view truncated to settled prefix",
+     "effort": null,
+     "matches": null
+    }
+   ],
+   "matches": []
+  },
+  {
+   "id": "F18",
+   "location": "daq_result.py:31-34; Camera.py:901; NiDAQDevice.rst:65",
+   "problem": "validSamples/validFrames are permanent stored metadata always equal to record length",
+   "importance": 3,
+   "difficulty": null,
+   "action": "ask_human",
+   "solutions": [
+    {
+     "summary": "Drop both fields and docs until early stop",
+     "effort": null,
+     "matches": "16.1",
+     "credit": 1
+    },
+    {
+     "summary": "Keep as documented format decision / document as equal to length",
+     "effort": null,
+     "matches": "16.2",
+     "credit": 0.5
+    }
+   ],
+   "matches": [
+    {
+     "concern": 16,
+     "credit": 1,
+     "note": ""
+    }
+   ]
+  },
+  {
+   "id": "F19",
+   "location": "accumulator.py:10-24; Device.py:322-337",
+   "problem": "Bit-for-bit settled=final contract removed NI-DAQ filtering for all tasks; no consumer needs bit-exactness",
+   "importance": 5,
+   "difficulty": null,
+   "action": "ask_human",
+   "solutions": [
+    {
+     "summary": "Refuse filtering only when partials requested",
+     "effort": null,
+     "matches": null
+    },
+    {
+     "summary": "Weaken contract per channel to provisional preview",
+     "effort": null,
+     "matches": null
+    },
+    {
+     "summary": "Restore causal filters incrementally",
+     "effort": null,
+     "matches": null
+    },
+    {
+     "summary": "Keep removal with migration message",
+     "effort": null,
+     "matches": null
+    }
+   ],
+   "matches": [
+    {
+     "concern": 17,
+     "credit": 0.5,
+     "note": "challenges the bit-for-bit promise but via filter removal, not as over-promising docstrings"
+    }
+   ]
+  },
+  {
+   "id": "F20",
+   "location": "Camera.py:640-925",
+   "problem": "Camera frame gating on exposure edges serves no consumer of partial frame times",
+   "importance": 3,
+   "difficulty": null,
+   "action": "ask_human",
+   "solutions": [
+    {
+     "summary": "Publish frames with provisional times; drop scanner",
+     "effort": null,
+     "matches": null
+    },
+    {
+     "summary": "Rescan settled prefix per emission",
+     "effort": null,
+     "matches": null
+    }
+   ],
+   "matches": []
+  },
+  {
+   "id": "F21",
+   "location": "AnalysisModule.py:24-31; PR description",
+   "problem": "PR description and newPartialFrame docstring describe replaced design (error frames, etc.)",
+   "importance": 3,
+   "difficulty": null,
+   "action": "fix",
+   "solutions": [
+    {
+     "summary": "Rewrite description and docstring",
+     "effort": null,
+     "matches": null
+    }
+   ],
+   "matches": []
+  },
+  {
+   "id": "F22",
+   "location": "Manager.py:1015,1206,1280",
+   "problem": "Rule that stop() must not be called with taskLock held is unchecked and contradicted",
+   "importance": 3,
+   "difficulty": null,
+   "action": "fix",
+   "solutions": [
+    {
+     "summary": "Enforce rule and comment exception",
+     "effort": null,
+     "matches": null
+    },
+    {
+     "summary": "Reword comments and timeout message",
+     "effort": null,
+     "matches": null
+    }
+   ],
+   "matches": []
+  },
+  {
+   "id": "F23",
+   "location": "Device.py:322-337",
+   "problem": "partialResult contract says shaped like getResult but partials lack metadata",
+   "importance": 3,
+   "difficulty": null,
+   "action": "fix",
+   "solutions": [
+    {
+     "summary": "Document metadata is absent/provisional",
+     "effort": null,
+     "matches": null
+    },
+    {
+     "summary": "Fill info at configure",
+     "effort": null,
+     "matches": null
+    }
+   ],
+   "matches": []
+  },
+  {
+   "id": "F24",
+   "location": "partial_results.py:91-150",
+   "problem": "Failure logs name neither task nor stuck callable",
+   "importance": 2,
+   "difficulty": null,
+   "action": "fix",
+   "solutions": [
+    {
+     "summary": "Include task and callable in logs",
+     "effort": null,
+     "matches": null
+    }
+   ],
+   "matches": []
+  },
+  {
+   "id": "F25",
+   "location": "Manager.py:1344-1372",
+   "problem": "Handler registered after execute is silently ignored",
+   "importance": 2,
+   "difficulty": null,
+   "action": "fix",
+   "solutions": [
+    {
+     "summary": "Raise while run in progress",
+     "effort": null,
+     "matches": null
+    }
+   ],
+   "matches": []
+  },
+  {
+   "id": "F26",
+   "location": "Camera.py:969-1006",
+   "problem": "frameTimes docstring hides single-onset fallback mixing time bases",
+   "importance": 2,
+   "difficulty": null,
+   "action": "fix",
+   "solutions": [
+    {
+     "summary": "Compute fallback before overwrite; document",
+     "effort": null,
+     "matches": null
+    }
+   ],
+   "matches": []
+  },
+  {
+   "id": "F27",
+   "location": "SuperTask.py:356-429",
+   "problem": "Reader finish mode duplicates read()'s tail read",
+   "importance": 2,
+   "difficulty": null,
+   "action": "fix",
+   "solutions": [
+    {
+     "summary": "Use stop mode and existing tail loop",
+     "effort": null,
+     "matches": null
+    }
+   ],
+   "matches": []
+  },
+  {
+   "id": "F28",
+   "location": "partial_results.py:27-51; Camera.py",
+   "problem": "isComplete()/complete flag have no production reader",
+   "importance": 2,
+   "difficulty": null,
+   "action": "ask_human",
+   "solutions": [
+    {
+     "summary": "Remove isComplete and complete args",
+     "effort": null,
+     "matches": null
+    }
+   ],
+   "matches": []
+  },
+  {
+   "id": "F29",
+   "location": "Camera.py:788-831",
+   "problem": "_frameSettling string enum for simple rule",
+   "importance": 2,
+   "difficulty": null,
+   "action": "fix",
+   "solutions": [
+    {
+     "summary": "Inline into partialResult",
+     "effort": null,
+     "matches": null
+    }
+   ],
+   "matches": []
+  },
+  {
+   "id": "F30",
+   "location": "partial_results.py:80-104",
+   "problem": "Two wake sources (notify and timer) at same cadence",
+   "importance": 2,
+   "difficulty": null,
+   "action": "ask_human",
+   "solutions": [
+    {
+     "summary": "Drop notify; timer only",
+     "effort": null,
+     "matches": null
+    },
+    {
+     "summary": "Keep and document",
+     "effort": null,
+     "matches": null
+    }
+   ],
+   "matches": []
+  },
+  {
+   "id": "F31",
+   "location": "Manager.py:1015-1019",
+   "problem": "Task._partialLock guards a list contract forbids concurrent use",
+   "importance": 2,
+   "difficulty": null,
+   "action": "fix",
+   "solutions": [
+    {
+     "summary": "Delete _partialLock",
+     "effort": null,
+     "matches": "3.1",
+     "credit": 1
+    }
+   ],
+   "matches": [
+    {
+     "concern": 3,
+     "credit": 1,
+     "note": ""
+    }
+   ]
+  },
+  {
+   "id": "F32",
+   "location": "partial_results.py:62-149; SuperTask.py:340-406",
+   "problem": "Two hand-written stoppable-worker/bounded-join implementations; timeouts add up",
+   "importance": 2,
+   "difficulty": null,
+   "action": "fix",
+   "solutions": [
+    {
+     "summary": "Extract shared worker helper",
+     "effort": null,
+     "matches": null
+    },
+    {
+     "summary": "Share one timeout constant",
+     "effort": null,
+     "matches": null
+    }
+   ],
+   "matches": []
+  },
+  {
+   "id": "F33",
+   "location": "SuperTask.py:375-428",
+   "problem": "Two read loops write same samplesRead; abandoned reader can overwrite count",
+   "importance": 2,
+   "difficulty": null,
+   "action": "fix",
+   "solutions": [
+    {
+     "summary": "Factor _readRange",
+     "effort": null,
+     "matches": null
+    },
+    {
+     "summary": "Single read path",
+     "effort": null,
+     "matches": null
+    }
+   ],
+   "matches": [
+    {
+     "concern": 1,
+     "credit": 0.5,
+     "note": "notes abandoned reader racing read() on samplesRead, but as duplication"
+    }
+   ]
+  },
+  {
+   "id": "F34",
+   "location": "DaqChannelGui.py:333-369; taskGUI.py",
+   "problem": "Each dock repeats live-curve lifecycle incl. duplicated _clearIfSequenceStarted",
+   "importance": 2,
+   "difficulty": null,
+   "action": "fix",
+   "solutions": [
+    {
+     "summary": "Move lifecycle hooks into LiveCurve",
+     "effort": null,
+     "matches": null
+    }
+   ],
+   "matches": [
+    {
+     "concern": 9,
+     "credit": 0.5,
+     "note": "same live-curve lifecycle area but treats it as duplication, not the separate live/final curve architecture"
+    }
+   ]
+  },
+  {
+   "id": "F35",
+   "location": "Camera.py:645,816",
+   "problem": "Camera trigger settings re-read from camCmd with own defaults",
+   "importance": 2,
+   "difficulty": null,
+   "action": "fix",
+   "solutions": [
+    {
+     "summary": "Compute once in configure",
+     "effort": null,
+     "matches": null
+    }
+   ],
+   "matches": []
+  },
+  {
+   "id": "F36",
+   "location": "SuperTask.py:21; nidaq.py:302",
+   "problem": "Raw dtype per input type defined twice",
+   "importance": 1,
+   "difficulty": null,
+   "action": "ignore",
+   "solutions": [
+    {
+     "summary": "Share table",
+     "effort": null,
+     "matches": null
+    }
+   ],
+   "matches": []
+  },
+  {
+   "id": "F37",
+   "location": "Laser.py:922-938",
+   "problem": "Laser repeats DAQ downsample rule for appended row",
+   "importance": 1,
+   "difficulty": null,
+   "action": "ignore",
+   "solutions": [
+    {
+     "summary": "Use binSize and DAQ row length",
+     "effort": null,
+     "matches": null
+    }
+   ],
+   "matches": []
+  },
+  {
+   "id": "F38",
+   "location": "Device.py; Manager.py; partial_results.py",
+   "problem": "Threading contract restated in ~six docstrings",
+   "importance": 1,
+   "difficulty": null,
+   "action": "ignore",
+   "solutions": [
+    {
+     "summary": "Keep full contract in two places",
+     "effort": null,
+     "matches": null
+    }
+   ],
+   "matches": []
+  },
+  {
+   "id": "F39",
+   "location": "daq_result.py:59-126",
+   "problem": "ResultAccumulator relies on undeclared NiDAQ.Task methods",
+   "importance": 2,
+   "difficulty": null,
+   "action": "fix",
+   "solutions": [
+    {
+     "summary": "Protocol class",
+     "effort": null,
+     "matches": null
+    }
+   ],
+   "matches": []
+  },
+  {
+   "id": "F40",
+   "location": "Device.py:195-212",
+   "problem": "Lifecycle docstring omits partialResult and its thread",
+   "importance": 2,
+   "difficulty": null,
+   "action": "fix",
+   "solutions": [
+    {
+     "summary": "Add lifecycle step",
+     "effort": null,
+     "matches": null
+    }
+   ],
+   "matches": []
+  },
+  {
+   "id": "F41",
+   "location": "partial_results.py:9; SuperTask.py:1",
+   "problem": "New loggers bypass get_logger helper",
+   "importance": 1,
+   "difficulty": null,
+   "action": "ignore",
+   "solutions": [
+    {
+     "summary": "Switch to get_logger",
+     "effort": null,
+     "matches": null
+    }
+   ],
+   "matches": []
+  }
+ ]
+}

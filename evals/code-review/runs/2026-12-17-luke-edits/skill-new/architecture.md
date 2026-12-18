@@ -1,0 +1,7 @@
+# Architecture lens
+
+Judge whether the change puts responsibilities in the right place; assume it works. Read how the changed code is called and what it calls. Look for responsibilities in the wrong place, code that reaches around an interface or into another part's internals, coupling between parts that were independent, and synchronization or other machinery the change adds or has to work around. For each, say what it makes harder to change, and for whom.
+
+Concurrency is the most expensive thing a change can add: its bugs are intermittent, hard to reproduce, and escape tests. Treat every thread, lock, event, timeout, callback on a foreign thread and buffer shared across threads that the change adds as suspect until it is justified. First ask whether it needs to exist: can the work run on the caller's thread or an existing loop? If it must, prefer, in order: one owner thread with a queue or signal handoff; immutable snapshots; and only then shared state behind a lock. To fix a race, remove the sharing rather than guard it. The same goes for any shared resource (the GUI thread, CPU, a device): a limit that can't see the resource's other users doesn't protect it.
+
+For each concern the change handles that the rest of the project also handles (error reporting, logging, configuration, threading, persistence, user interaction), find how the project already does it. A second mechanism for the same job is a finding even when it works. Especially say what the project's usual path gives that the new one loses.
